@@ -6,7 +6,7 @@
 	(paper "A2")
 	(title_block
 		(title "TPMS v2 carrier (ESP32 + CC1101 + Pi power)")
-		(date "2026-11-28")
+		(date "2026-11-29")
 		(rev "A")
 		(company "Ajaya Dahal")
 		(comment 1 "100 x 100 mm, 2 layers, JLCPCB Economic PCBA + hand-soldered sockets & power parts")
@@ -14868,7 +14868,7 @@
 				)
 			)
 		)
-		(property "Notes" "5V_PI OVP supervisor: trips at 2.495 x (1 + 22k/18k) = 5.54 V"
+		(property "Notes" "5V_PI OVP supervisor: trips at 2.495 x (1 + 10k/7.5k) + Iref x 10k = 5.84 V (5.71-5.98 V worst case)"
 			(at 26.67 248.92 0)
 			(hide yes)
 			(effects
@@ -15109,7 +15109,7 @@
 				)
 			)
 		)
-		(property "Notes" "5V_ESP OVP supervisor: trips at 2.495 x (1 + 22k/18k) = 5.54 V"
+		(property "Notes" "5V_ESP OVP supervisor: trips at 2.495 x (1 + 10k/7.5k) + Iref x 10k = 5.84 V (5.71-5.98 V worst case)"
 			(at 49.53 250.19 0)
 			(hide yes)
 			(effects
@@ -22063,7 +22063,7 @@
 				)
 			)
 		)
-		(property "Value" "22k"
+		(property "Value" "10k"
 			(at 82.55 355.6 0)
 			(effects
 				(font
@@ -22098,7 +22098,16 @@
 				)
 			)
 		)
-		(property "LCSC" "C31850"
+		(property "LCSC" "C25804"
+			(at 82.55 355.6 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Notes" "OVP divider: worst-case trip 5.71 V clears the 5.31 V worst-case rail + 0.21 V load-release overshoot; 10k keeps CJ431 Iref (4 uA max) error < 40 mV"
 			(at 82.55 355.6 0)
 			(hide yes)
 			(effects
@@ -22205,7 +22214,7 @@
 				)
 			)
 		)
-		(property "Value" "18k"
+		(property "Value" "7.5k"
 			(at 121.92 355.6 0)
 			(effects
 				(font
@@ -22240,7 +22249,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25810"
+		(property "LCSC" "C23234"
 			(at 121.92 355.6 0)
 			(hide yes)
 			(effects
@@ -28940,7 +28949,7 @@
 				)
 			)
 		)
-		(property "Value" "22k"
+		(property "Value" "10k"
 			(at 95.25 463.55 0)
 			(effects
 				(font
@@ -28975,7 +28984,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C31850"
+		(property "LCSC" "C25804"
 			(at 95.25 463.55 0)
 			(hide yes)
 			(effects
@@ -29082,7 +29091,7 @@
 				)
 			)
 		)
-		(property "Value" "18k"
+		(property "Value" "7.5k"
 			(at 137.16 463.55 0)
 			(effects
 				(font
@@ -29117,7 +29126,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25810"
+		(property "LCSC" "C23234"
 			(at 137.16 463.55 0)
 			(hide yes)
 			(effects

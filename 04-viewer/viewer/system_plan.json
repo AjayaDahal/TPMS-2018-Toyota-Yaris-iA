@@ -457,7 +457,7 @@
       "qty": 2,
       "inv_stock": 0,
       "cost_usd": 52,
-      "notes": "JLCPCB Economic PCBA under-$59 hybrid (195 placements, 56 BOM lines: 45 basic + 5 preferred ($0 fee) + 6 extended lines — TPS54560B bucks, 6.8 µH inductors, INA226 monitors, TCA9534, JST-GH). Keeping 9 SMD parts (8 chunky power parts incl. Q102 + the TMP75) off PCBA keeps JLCPCB merchandise at ~$55 instead of > $76 (< $59.00), unlocking Global Standard Direct Line (~$5–$10 shipping instead of $91 in forced UPS Express DDP shipping + duties). Files in 03-manufacturing/v2_carrier"
+      "notes": "JLCPCB Economic PCBA under-$59 hybrid (195 placements, 57 BOM lines: 46 basic + 5 preferred ($0 fee) + 6 extended lines — TPS54560B bucks, 6.8 µH inductors, INA226 monitors, TCA9534, JST-GH). Keeping 9 SMD parts (8 chunky power parts incl. Q102 + the TMP75) off PCBA keeps JLCPCB merchandise at ~$55 instead of > $76 (< $59.00), unlocking Global Standard Direct Line (~$5–$10 shipping instead of $91 in forced UPS Express DDP shipping + duties). Files in 03-manufacturing/v2_carrier"
     },
     {
       "item": "Carrier hand-solder SMD parts (LCSC, exact parts)",
@@ -684,7 +684,7 @@
     },
     {
       "id": "buy_pwr",
-      "text": "Carrier assembly at JLCPCB (Economic PCBA, 2 of 5 boards): under-$59 hybrid — 195 placements, 56 BOM lines (6 extended + 5 preferred + 45 basic); keeps merchandise < $59.00 so Global Standard Direct Line unlocks (saving ~$80–$90 over forced UPS Express DDP)",
+      "text": "Carrier assembly at JLCPCB (Economic PCBA, 2 of 5 boards): under-$59 hybrid — 195 placements, 57 BOM lines (6 extended + 5 preferred + 46 basic); keeps merchandise < $59.00 so Global Standard Direct Line unlocks (saving ~$80–$90 over forced UPS Express DDP)",
       "cost": "~$55 (setup, stencil, 6 extended fees, parts; ~$47–52 w/ coupon; the $2 boards are their own line)"
     },
     {
@@ -913,7 +913,7 @@
     {
       "id": "st_07",
       "phase": "Phase 3 · Carrier PCB",
-      "text": "Print the carrier's 1:1 assembly drawing and set the sockets and terminals on it; measure your DevKit's row spacing; then order at JLCPCB: 2 layers, 1.6 mm, 1 oz, lead-free HASL, tented vias, Economic PCBA on 2 of 5 (195 placements, 56 BOM lines — merchandise < $59.00 so Global Standard Direct Line unlocks); the quote must read 100 × 100 mm (G7, G8; carrier README)."
+      "text": "Print the carrier's 1:1 assembly drawing and set the sockets and terminals on it; measure your DevKit's row spacing; then order at JLCPCB: 2 layers, 1.6 mm, 1 oz, lead-free HASL, tented vias, Economic PCBA on 2 of 5 (195 placements, 57 BOM lines — merchandise < $59.00 so Global Standard Direct Line unlocks); the quote must read 100 × 100 mm (G7, G8; carrier README)."
     },
     {
       "id": "st_08",
@@ -1263,7 +1263,7 @@
       "likelihood": "Medium",
       "title": "Load dump, jump start, reverse battery or negative spikes kill the board",
       "cause": "",
-      "fix": "Onboard 4 A fuse + SMCJ22CA (35.5 V clamp) + −60 V P-MOSFET (Q101 reverse polarity + Q102 back-to-back latching OVP disconnect) + CJ431/AO3400A 5.54 V crowbar/dump; downstream ratings: both bucks 60 V, the INA226 40 V. A load dump above ~35.5 V on a car without central suppression is an accepted trade-off (as in v1)",
+      "fix": "Onboard 4 A fuse + SMCJ22CA (35.5 V clamp) + −60 V P-MOSFET (Q101 reverse polarity + Q102 back-to-back latching OVP disconnect) + CJ431/AO3400A 5.84 V (5.71–5.98 V) crowbar/dump; downstream ratings: both bucks 60 V, the INA226 40 V. A load dump above ~35.5 V on a car without central suppression is an accepted trade-off (as in v1)",
       "status": "Fixed (design)",
       "status_keys": [
         "fixed"
@@ -2272,7 +2272,7 @@
       "id": "G8",
       "needed": "JLCPCB quote confirms the 2-layer 100 × 100 mm price and &lt; $59.00 Global Standard Direct Line shipping",
       "status": "you",
-      "detail": "<b>You</b>, at checkout (<a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">order steps</a>). Verified from JLCPCB's capability pages and live checkout: 2-layer FR-4 at 1.6 mm, 1 oz copper both sides, lead-free HASL, tented vias (all drills ≥ 0.30 mm / pad ≥ 0.60 mm, zero small-hole or POFV fee), and Economic PCBA single-sided top assembly for 195 SMD placements (56 BOM lines: 6 extended + 5 preferred + 45 basic). Keeping 9 SMD parts off PCBA drops merchandise from &gt; $76 to ~$55 (&lt; $59.00), unlocking Global Standard Direct Line instead of $91 in forced UPS Express DDP shipping + duties. The outline's outer edge is exactly 100.0 × 100.0 mm, so the quote must read 100 × 100"
+      "detail": "<b>You</b>, at checkout (<a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">order steps</a>). Verified from JLCPCB's capability pages and live checkout: 2-layer FR-4 at 1.6 mm, 1 oz copper both sides, lead-free HASL, tented vias (all drills ≥ 0.30 mm / pad ≥ 0.60 mm, zero small-hole or POFV fee), and Economic PCBA single-sided top assembly for 195 SMD placements (57 BOM lines: 6 extended + 5 preferred + 46 basic). Keeping 9 SMD parts off PCBA drops merchandise from &gt; $76 to ~$55 (&lt; $59.00), unlocking Global Standard Direct Line instead of $91 in forced UPS Express DDP shipping + duties. The outline's outer edge is exactly 100.0 × 100.0 mm, so the quote must read 100 × 100"
     }
   ],
   "enclosure": {

@@ -69,7 +69,7 @@ FP_LTV357 = "TPMS2:SOP-4_LTV-357T_P2.54mm_Rows6.5mm"
 # (feeder loading), once per order whatever the quantity.
 LCSC = {
     (R0603, "0"): "C21189", (R0603, "10"): "C22859", (R0603, "33"): "C23140", (R0603, "100"): "C22775",
-    (R0603, "330"): "C23138", (R0603, "1k"): "C21190", (R0603, "4.7k"): "C23162", (R0603, "10k"): "C25804",
+    (R0603, "330"): "C23138", (R0603, "1k"): "C21190", (R0603, "4.7k"): "C23162", (R0603, "7.5k"): "C23234", (R0603, "10k"): "C25804",
     (R0603, "15k"): "C22809", (R0603, "18k"): "C25810", (R0603, "22k"): "C31850", (R0603, "33k"): "C4216",
     (R0603, "47k"): "C25819", (R0603, "82k"): "C23254", (R0603, "100k"): "C25803", (R0603, "150k"): "C22807",
     (R0603, "200k"): "C25811", (R0603, "220k"): "C22961", (R0603, "1M"): "C22935",
@@ -258,9 +258,11 @@ C("C215", "100n", "3V3", "GND")
 D("D203", "SMBJ6.0CA", "5V_PI", "GND", fp=SMB, sym="Device:D_TVS",
   desc="Fast nanosecond TVS (Preferred); sustained OVP is latched off < 5 us by U102/Q102/Q202")
 part("U102", "Reference_Voltage:TL431DBZ", "CJ431", SOT23, {"1": "OVP_K", "2": "OVP_PI_REF", "3": "GND"},
-     desc="5V_PI OVP supervisor: trips at 2.495 x (1 + 22k/18k) = 5.54 V")
-R("R217", "22k", "5V_PI", "OVP_PI_REF")
-R("R218", "18k", "OVP_PI_REF", "GND")
+     desc="5V_PI OVP supervisor: trips at 2.495 x (1 + 10k/7.5k) + Iref x 10k = 5.84 V (5.71-5.98 V worst case)")
+R("R217", "10k", "5V_PI", "OVP_PI_REF",
+  desc="OVP divider: worst-case trip 5.71 V clears the 5.31 V worst-case rail + 0.21 V load-release overshoot; "
+       "10k keeps CJ431 Iref (4 uA max) error < 40 mV")
+R("R218", "7.5k", "OVP_PI_REF", "GND")
 C("C216", "47p", "OVP_PI_REF", "GND")
 NFET("Q202", "AO3400A", "OVP_DUMP_G", "GND", "5V_PI", desc="Active OVP dump FET on 5V_PI (clamps peak < 5.8 V)")
 R("R214", "22k", "5V_PI", "PI_PGOOD", desc="Rail-present sense (~3-4.2 V threshold; read exact 5V_PI health via U202 INA226 0x41)")
@@ -303,9 +305,9 @@ R("R309", "0", "5V_ESP_RAW", "5V_ESP", fp=R1206, desc="5V_ESP link; remove to is
 D("D302", "SMBJ6.0CA", "5V_ESP", "GND", fp=SMB, sym="Device:D_TVS",
   desc="Fast nanosecond TVS (Preferred); sustained OVP is latched off < 5 us by U103/Q102/Q302")
 part("U103", "Reference_Voltage:TL431DBZ", "CJ431", SOT23, {"1": "OVP_K", "2": "OVP_ESP_REF", "3": "GND"},
-     desc="5V_ESP OVP supervisor: trips at 2.495 x (1 + 22k/18k) = 5.54 V")
-R("R314", "22k", "5V_ESP", "OVP_ESP_REF")
-R("R315", "18k", "OVP_ESP_REF", "GND")
+     desc="5V_ESP OVP supervisor: trips at 2.495 x (1 + 10k/7.5k) + Iref x 10k = 5.84 V (5.71-5.98 V worst case)")
+R("R314", "10k", "5V_ESP", "OVP_ESP_REF")
+R("R315", "7.5k", "OVP_ESP_REF", "GND")
 C("C318", "47p", "OVP_ESP_REF", "GND")
 NFET("Q302", "AO3400A", "OVP_DUMP_G", "GND", "5V_ESP", desc="Active OVP dump FET on 5V_ESP (clamps peak < 5.8 V)")
 R("R310", "1k", "5V_ESP", "LEDESP_A")

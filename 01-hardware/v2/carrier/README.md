@@ -27,8 +27,8 @@ The route of record is committed: `tpms_v2_carrier_route.ses` (the Freerouting s
 | Block | Parts | Notes |
 |---|---|---|
 | 12 V in (J1) | 4 A NANO2 fuse → SMCJ22CA TVS → SUD50P06-15 P-FET (−60 V, reverse battery) → back-to-back SUD50P06-15 OVP disconnect (Q102, latched by U102/U103 CJ431 + Q103–Q105) → π filter (6.8 µH, 3 × 10 µF, 47 µF electrolytic for damping) → 10 mΩ shunt | INA226 at 0x40 measures the 12 V input voltage and the current to both bucks and the piezo; SMCJ22CA clamps ≤ 35.5 V (< 40 V abs max) |
-| 5V_PI (J5) | TPS54560B, 441 kHz, 6.8 µH, SS56C (5 A / 60 V), 5 × 47 µF (C206–C210) → 5.17 V, 5 A | 10 mΩ shunt + INA226 at 0x41; R203 feedback tapped post-shunt (`5V_PI`) to cancel R211 drop; SMBJ6.0CA clamp + CJ431/AO3400A latching OVP (~5.54 V); EN start delay ~1.3 s; `PI_INHIBIT` (GPIO26) can only hold it off; rail-up divider to GPIO15 |
-| 5V_ESP | TPS54560B, 485 kHz, 5 × 47 µF (C306–C310) → 5.17 V, 1 A | SMBJ6.0CA + CJ431/AO3400A latching OVP (~5.54 V); SS14 into the DevKit's VIN (a USB-powered DevKit can't back-feed the board); XC6206 → 3V3 for the I2C chips; ferrite → 3V3_RF for the CC1101 |
+| 5V_PI (J5) | TPS54560B, 441 kHz, 6.8 µH, SS56C (5 A / 60 V), 5 × 47 µF (C206–C210) → 5.17 V, 5 A | 10 mΩ shunt + INA226 at 0x41; R203 feedback tapped post-shunt (`5V_PI`) to cancel R211 drop; SMBJ6.0CA clamp + CJ431/AO3400A latching OVP (~5.84 V, 5.71–5.98 V worst case); EN start delay ~1.3 s; `PI_INHIBIT` (GPIO26) can only hold it off; rail-up divider to GPIO15 |
+| 5V_ESP | TPS54560B, 485 kHz, 5 × 47 µF (C306–C310) → 5.17 V, 1 A | SMBJ6.0CA + CJ431/AO3400A latching OVP (~5.84 V, 5.71–5.98 V worst case); SS14 into the DevKit's VIN (a USB-powered DevKit can't back-feed the board); XC6206 → 3V3 for the I2C chips; ferrite → 3V3_RF for the CC1101 |
 | Inputs | 3 × ICPL-356-50C SOP-4 optos (CTR 200–400 %, 80 V): left and right blinker, AUX (J1 pin 3) | 2 × 1.2 kΩ + indicator LED per input; each lamp return has its own pin |
 | Outputs | 2 × AO3400A door LEDs (PWM), HL2310A piezo (12 V from after the shunt, through a 0.5 A PTC), AO3400A fan (on by default) | Piezo FET rated well above F601's 1 A trip threshold |
 | Monitors | TMP75 (0x48) board temperature, beside the Pi buck; TCA9534 (0x20) expander: AUX in, fan, the Pi's I2C-enable line (input), 5 spare pins | — |
@@ -50,7 +50,7 @@ Every ESP32 signal passes a series resistor next to its DevKit pin. It limits fa
    - **Economic**, top side only, quantity **2**;
    - upload `tpms_v2_carrier_bom_jlcpcb.csv` and `tpms_v2_carrier_cpl_jlcpcb.csv`.
 
-   Every line (**56 BOM lines** and **195 placements**: 45 basic + 5 preferred + 6 extended) should match its LCSC part, with **no line marked unmatched or "not placed"**. The 9 hand-soldered SMD parts (8 power parts including Q102 plus the TMP75), the 7 THT connectors, and the DNP rework options are in `tpms_v2_carrier_hand_solder_and_dnp.csv`.
+   Every line (**57 BOM lines** and **195 placements**: 46 basic + 5 preferred + 6 extended) should match its LCSC part, with **no line marked unmatched or "not placed"**. The 9 hand-soldered SMD parts (8 power parts including Q102 plus the TMP75), the 7 THT connectors, and the DNP rework options are in `tpms_v2_carrier_hand_solder_and_dnp.csv`.
 3. **Placement preview:** check every polarized part before you confirm:
    - the diodes: SS56C at D201/D301, SS14 at D304, the 1N4148Ws; the SMCJ22CA at D101 and SMBJ6.0CA at D203/D302 are bidirectional, so either way is fine;
    - the LEDs: D102, D204, D303, D305, D501, D503, D505. JLCPCB marks the cathode `−` and the anode `+`; the `−` must sit on the silkscreen's cathode side (the yellow D303/D501/D503 were 180° off before [PCB-30](../../../05-Audit-Subsystems/11-carrier-pcb.md));
@@ -198,7 +198,7 @@ An estimate for 5 boards with 2 assembled, from JLCPCB's live part prices with t
 | 5 bare boards: 2 layers, 100 × 100 mm, 1.6 mm, 1 oz, lead-free HASL, tented vias | $2 (standard JLCPCB 2-layer price) |
 | Economic PCBA: setup fee and stencil | ~$9.70 ($8.18 + $1.53) |
 | Extended-part fees: **6 extended lines** × ~$3.07 (5 lines moved to Preferred at $0; 8 chunky 2/3-pad SMD power parts and the TMP75 moved to hand-solder to stay under $59) | ~$18.40 |
-| Parts for 2 boards: 6 extended + 5 preferred + 45 basic (56 BOM lines), with JLCPCB's attrition and minimum quantities | ~$23–$24 |
+| Parts for 2 boards: 6 extended + 5 preferred + 46 basic (57 BOM lines), with JLCPCB's attrition and minimum quantities | ~$23–$24 |
 | Placement: 195 placements and ~500 solder joints a board at ~$0.0016 a joint | ~$1.60 |
 | **JLCPCB merchandise subtotal (must stay < $59.00 for Global Standard Direct Line)** | **~$55** (< $59.00; ~$47–$52 w/ monthly SMT coupon) |
 | Shipping: Global Standard Direct Line (unlocked below $59.00) | ~$5–$10 (vs. $59.99 UPS Express + $26.64 duties + $4.44 fee above $59) |
