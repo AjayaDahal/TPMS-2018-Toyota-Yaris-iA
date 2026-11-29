@@ -849,7 +849,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_SO:TI_SO-PowerPAD-8"
+		(property "Footprint" "TPMS2:TI_SO-PowerPAD-8_SplitPaste"
 			(at 0 -12.7 0)
 			(hide yes)
 			(effects

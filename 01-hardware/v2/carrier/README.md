@@ -26,14 +26,14 @@ The route of record is committed: `tpms_v2_carrier_route.ses` (the Freerouting s
 
 | Block | Parts | Notes |
 |---|---|---|
-| 12 V in (J1) | 4 A NANO2 fuse → SMCJ24CA TVS → SUD50P06-15 P-FET (−60 V, reverse battery) → π filter (6.8 µH, 3 × 10 µF, 47 µF electrolytic for damping) → 10 mΩ shunt | INA226 at 0x40 measures the 12 V input voltage and the current to both bucks and the piezo |
-| 5V_PI (J5) | TPS54560B, 441 kHz, 6.8 µH, SS56C (5 A / 60 V), 4 × 47 µF → 5.17 V, 5 A | 10 mΩ shunt + INA226 at 0x41; SMBJ6.0CA clamp; EN start delay ~1.3 s; `PI_INHIBIT` (GPIO26) can only hold it off; rail-up divider to GPIO15 |
-| 5V_ESP | TPS54560B, 485 kHz → 5.17 V, 1 A | SS14 into the DevKit's VIN (a USB-powered DevKit can't back-feed the board); XC6206 → 3V3 for the I2C chips; ferrite → 3V3_RF for the CC1101 |
+| 12 V in (J1) | 4 A NANO2 fuse → SMCJ22CA TVS → SUD50P06-15 P-FET (−60 V, reverse battery) → back-to-back SUD50P06-15 OVP disconnect (Q102, latched by U102/U103 CJ431 + Q103–Q105) → π filter (6.8 µH, 3 × 10 µF, 47 µF electrolytic for damping) → 10 mΩ shunt | INA226 at 0x40 measures the 12 V input voltage and the current to both bucks and the piezo; SMCJ22CA clamps ≤ 35.5 V (< 40 V abs max) |
+| 5V_PI (J5) | TPS54560B, 441 kHz, 6.8 µH, SS56C (5 A / 60 V), 5 × 47 µF (C206–C210) → 5.17 V, 5 A | 10 mΩ shunt + INA226 at 0x41; R203 feedback tapped post-shunt (`5V_PI`) to cancel R211 drop; SMBJ6.0CA clamp + CJ431/AO3400A latching OVP (~5.54 V); EN start delay ~1.3 s; `PI_INHIBIT` (GPIO26) can only hold it off; rail-up divider to GPIO15 |
+| 5V_ESP | TPS54560B, 485 kHz, 5 × 47 µF (C306–C310) → 5.17 V, 1 A | SMBJ6.0CA + CJ431/AO3400A latching OVP (~5.54 V); SS14 into the DevKit's VIN (a USB-powered DevKit can't back-feed the board); XC6206 → 3V3 for the I2C chips; ferrite → 3V3_RF for the CC1101 |
 | Inputs | 3 × ICPL-356-50C SOP-4 optos (CTR 200–400 %, 80 V): left and right blinker, AUX (J1 pin 3) | 2 × 1.2 kΩ + indicator LED per input; each lamp return has its own pin |
-| Outputs | 2 × AO3400A door LEDs (PWM), 2N7002 piezo (12 V from after the shunt, through a PTC), AO3400A fan (on by default) | — |
+| Outputs | 2 × AO3400A door LEDs (PWM), HL2310A piezo (12 V from after the shunt, through a 0.5 A PTC), AO3400A fan (on by default) | Piezo FET rated well above F601's 1 A trip threshold |
 | Monitors | TMP75 (0x48) board temperature, beside the Pi buck; TCA9534 (0x20) expander: AUX in, fan, the Pi's I2C-enable line (input), 5 spare pins | — |
-| Pi link (J6) | UART: Pi UART0 ↔ ESP32 UART2 through 1 kΩ / 4.7 kΩ. I2C: the Pi's I2C6 (GPIO22/23) onto the carrier bus through two 2N7002 switches (Q901/Q902) | Only the Pi's GPIO18 turns the switches on, and it also powers their Pi-side pull-ups (R911/R912): off, halted or booting, the Pi can't touch the ESP32's bus. See [Connecting the Pi](#connecting-the-pi) |
-| Ports | J2/J3 doors, J4 piezo (`BUZ`), J6 Pi link, J7 GPS (JST-GH); J8 fan | GPS is optional: a fallback speed source after the OBD-II dongle, on the standard 6-pin Pixhawk pinout |
+| Pi link (J6) | XH-6 header; UART: Pi UART0 ↔ ESP32 UART2 through 1 kΩ / 4.7 kΩ. I2C: the Pi's I2C6 (GPIO22/23) onto the carrier bus through two 2N7002 switches (Q901/Q902) | Only the Pi's GPIO18 turns the switches on, and it also powers their Pi-side pull-ups (R911/R912): off, halted or booting, the Pi can't touch the ESP32's bus. See [Connecting the Pi](#connecting-the-pi) |
+| Ports | J2/J3 doors (GH-4), J4 piezo (`BUZ`, XH-4), J6 Pi link (`PI`, XH-6), J7 GPS (GH-6); J8 fan | J4/J6 are keyed 2.50 mm JST-XH, so neither fits GH-4/GH-6; GPS is optional on the standard 6-pin Pixhawk pinout |
 
 Every ESP32 signal passes a series resistor next to its DevKit pin. It limits fault current, and it's a cut point for rework.
 
@@ -50,61 +50,64 @@ Every ESP32 signal passes a series resistor next to its DevKit pin. It limits fa
    - **Economic**, top side only, quantity **2**;
    - upload `tpms_v2_carrier_bom_jlcpcb.csv` and `tpms_v2_carrier_cpl_jlcpcb.csv`.
 
-   Every line (**51 BOM lines** and **169 placements**: 41 basic + 4 preferred + 6 extended) should match its LCSC part, with **no line marked unmatched or "not placed"**. The 8 hand-soldered SMD parts (7 power parts plus the TMP75), the 5 THT connectors, and the DNP rework options are in `tpms_v2_carrier_hand_solder_and_dnp.csv`.
+   Every line (**56 BOM lines** and **195 placements**: 45 basic + 5 preferred + 6 extended) should match its LCSC part, with **no line marked unmatched or "not placed"**. The 9 hand-soldered SMD parts (8 power parts including Q102 plus the TMP75), the 7 THT connectors, and the DNP rework options are in `tpms_v2_carrier_hand_solder_and_dnp.csv`.
 3. **Placement preview:** check every polarized part before you confirm:
-   - the diodes: SS56C at D201/D301, SS14 at D304, the 1N4148Ws; the SMCJ24CA at D101 and SMBJ6.0CA at D203/D302 are bidirectional, so either way is fine;
+   - the diodes: SS56C at D201/D301, SS14 at D304, the 1N4148Ws; the SMCJ22CA at D101 and SMBJ6.0CA at D203/D302 are bidirectional, so either way is fine;
    - the LEDs: D102, D204, D303, D305, D501, D503, D505. JLCPCB marks the cathode `−` and the anode `+`; the `−` must sit on the silkscreen's cathode side (the yellow D303/D501/D503 were 180° off before [PCB-30](../../../05-Audit-Subsystems/11-carrier-pcb.md));
-   - pin 1 of every IC: U101, U201, U202, U301, U302, U501–U503, U802 (U801 is hand-soldered);
+   - pin 1 of every IC: U101, U102, U103, U201, U202, U301, U302, U501–U503, U802 (U801 is hand-soldered);
    - the three inductors L101, L201, L301 are unpolarized.
 
    The CPL rotations are fitted to JLCPCB's own footprints by the build, and it reports the worst fit (0.30 mm), but the preview is the last check.
-4. **Price & shipping threshold (why the hybrid split exists):** JLCPCB's **Global Standard Direct Line** shipping (cheap, ~$5–$10) requires the **merchandise total to stay under $59.00**. Putting all 177 SMD parts on PCBA pushed the merchandise total to **$76.10**, which disabled Global Standard Direct Line and forced **UPS Express Saver (DDP)** ($59.99 shipping + $26.64 duties + $4.44 disbursement = **$167.17 total**). Moving 8 large or easy SMD parts (7 two/three-pad power parts and the SOIC-8 TMP75) to hand-solder keeps JLCPCB merchandise at **~$53–$57 (< $59.00)**, keeping all 169 fine-pitch, PowerPAD, inductor and 0603 parts on machine assembly while unlocking Global Standard Direct Line and saving **~$80–$90** overall: see [Cost](#cost). **The quote is the real number: if it reads ≥ $59.00, stop and don't pay the UPS price.**
+4. **Price & shipping threshold (why the hybrid split exists):** JLCPCB's **Global Standard Direct Line** shipping (cheap, ~$5–$10) requires the **merchandise total to stay under $59.00**. Putting all SMD parts on PCBA pushed the merchandise total above $76, which disabled Global Standard Direct Line and forced **UPS Express Saver (DDP)** ($59.99 shipping + $26.64 duties + $4.44 disbursement = **$167.17 total**). Moving 9 large or easy SMD parts (8 two/three-pad power parts and the SOIC-8 TMP75) to hand-solder keeps JLCPCB merchandise around **~$55 (< $59.00)**, keeping all 195 fine-pitch, PowerPAD, inductor and 0603 parts on machine assembly while unlocking Global Standard Direct Line and saving **~$80–$90** overall: see [Cost](#cost). **The quote is the real number: if it reads ≥ $59.00, stop and don't pay the UPS price.**
 
 ## Hand soldering
 
-JLCPCB machine-reflows all 169 hard/tiny SMD parts (both PowerPAD bucks, all three 10×10 mm inductors, both 0.5 mm INA226s, TCA9534, all 5 JST-GH sockets, all 93 0603s, LEDs, diodes, and SOT-23s). After the boards arrive, you hand-solder **8 SMD parts** (7 chunky 2/3-pad power parts and one 1.27 mm-pitch SOIC-8, ~10 min with a regular chisel-tip iron) and **5 through-hole connectors** (full list with LCSC numbers in `tpms_v2_carrier_hand_solder_and_dnp.csv`).
+JLCPCB machine-reflows all 195 hard/tiny SMD parts (both PowerPAD bucks, all three 10×10 mm inductors, both 0.5 mm INA226s, TCA9534, all 3 JST-GH sockets, the OVP latch/dump ICs and FETs, 0603s, LEDs, diodes, and SOT-23s). After the boards arrive, you hand-solder **9 SMD parts** (8 chunky 2/3-pad power parts including Q102 and one 1.27 mm-pitch SOIC-8, ~12 min with a regular chisel-tip iron) and **7 through-hole connectors** (full list with LCSC numbers in `tpms_v2_carrier_hand_solder_and_dnp.csv`).
 
 **Why the inductors stay on PCBA and the TMP75 moved to hand-solder (pre-order audit, [PCB-28](../../../05-Audit-Subsystems/11-carrier-pcb.md)):** the footprint was drawn for Sunlord `MWSA1004S-6R8MT` (LCSC `C408485`), and that part is *JLCPCB-assembly stock only*: LCSC doesn't sell it loose, and the "equivalents" on other sites were never checked against this footprint, saturation current or DCR. A wrong inductor there would kill both bucks. So JLCPCB places the exact part, and the TMP75 (which costs about the same fee) comes off instead: it is a plain SOIC-8, stocked at LCSC, and the board works fully without it (the firmware doesn't read it yet; it is only a temperature monitor).
 
-Order the 8 SMD parts from **LCSC** — every one is the exact part the footprint was made for and was in stock at the audit (2026-11-27); about $5–$6 of parts for 2 boards plus LCSC shipping. Don't substitute. Fit them first while the board lies flat: smallest first (`F601`, `F901`, `R104`, `R211`, `F101`), then `U801`, `Q101` and `C104`, then the 5 THT connectors. The board won't power up without `F101`, `Q101`, `R104` (12 V in) and `R211` (Pi 5 V).
+Order the 9 SMD parts from **LCSC** — every one is the exact part the footprint was made for (~$6–$7 of parts for 2 boards plus LCSC shipping). Don't substitute. Fit them first while the board lies flat: smallest first (`F601`, `F901`, `R104`, `R211`, `F101`), then `U801`, `Q101`, `Q102` and `C104`, then the 7 THT connectors. The board won't power up without `F101`, `Q101`, `Q102`, `R104` (12 V in) and `R211` (Pi 5 V).
 
 | Ref | Part | Buy (qty for 2 boards) |
 |---|---|---|
 | A1 | 2 × 1×15 female headers, 2.54 mm, standard 8.5 mm tall | Lab inventory. Footprint has both DevKit widths (`0.9` / `1.0`). **Measure your DevKit first** and solder the matching row |
 | A2 | 2×4 female header, 2.54 mm (or two 1×4 strips side by side) | Lab inventory. SMA end toward top edge (`CC1101: SMA END`) |
 | J1 | 4-pole screw terminal, 5.08 mm: or 2 blue 2-pole blocks, slid together | Lab inventory. Wire entries toward board edge |
+| J4 | 4-pin JST-XH vertical header, 2.50 mm (`B4B-XH-A`) | Lab XH kit (`PCB-33`: keyed distinct from `J2`/`J3` GH-4) |
 | J5 | 6-pole screw terminal, 5.08 mm: or 3 blue 2-pole blocks | Lab inventory. Wire entries toward board edge |
+| J6 | 6-pin JST-XH vertical header, 2.50 mm (`B6B-XH-A`) | Lab XH kit (`PCB-33`: keyed distinct from `J7` GH-6) |
 | J8 | 1×2 right-angle pin header, 2.54 mm | Lab inventory. Lid fan |
-| C104 | 47 µF / 50 V electrolytic, 6.3×7.7 SMD | LCSC `C970679` (`RVT1H470M0607`), qty 2 (LCSC minimum may be 20 — still under $2), `+` toward `12V_PROT`. Its `−` pad has GND thermal spokes |
+| C104 | 47 µF / 50 V electrolytic, 6.3×7.7 SMD | LCSC `C970679` (DMBJ `RVT1H470M0607`), qty 2 (LCSC minimum may be 20 — still under $2), `+` toward `12V_PROT`. Its `−` pad has GND thermal spokes |
 | F101 | 4 A 2410 NANO2 fast SMD fuse | LCSC `C27515` (Littelfuse `0451004.MRL`), qty 2 |
-| F601, F901 | 0.5 A / 60 V 1812 PTC polyfuse | LCSC `C70113` (`mSMD050-60V`), qty 4 |
-| Q101 | −60 V P-MOSFET TO-252 DPAK, ≤ 25 mΩ | LCSC `C7503186` (`SUD50P06-15`), qty 2. Never a high-Rds(on) part like `FQD11P06` |
-| R104, R211 | 10 mΩ 1 % 2 W 2512 current shunt | LCSC `C192580` (Viking `RLM25FEER010`), qty 4 |
+| F601, F901 | 0.5 A / 60 V 1812 PTC polyfuse | LCSC `C70113` (TECHFUSE `mSMD050-60V`), qty 4 |
+| Q101, Q102 | −60 V P-MOSFET TO-252 DPAK, ≤ 25 mΩ | LCSC `C7503186` (UMW `SUD50P06-15`), qty 4 (`Q101` reverse battery, `Q102` back-to-back OVP disconnect). Never a high-Rds(on) part like `FQD11P06` |
+| R104, R211 | 10 mΩ 1 % 2 W 2512 current shunt | LCSC `C192580` (TA-I Tech `RLM25FEER010`), qty 4 |
 | U801 | TMP75AIDR temperature sensor, SOIC-8 | LCSC `C30389`, qty 2. Pin 1 dot to the silkscreen dot. Optional: leave it off and the board still runs |
 
 Add 1–2 spares of each small part; a dropped 1812 or 2512 is common. All through-hole ground pins, `C104`'s `−` pad and `U801`'s GND pins connect to the L1/L2 GND pours through thermal reliefs, and the other power parts sit on small local pours, so everything solders cleanly on this 2-layer HASL board with a standard 60–80 W chisel tip and flux. The Economic PCBA stencil also pastes the hand-solder pads, so they arrive tinned.
 
 ## Connectors from your lab
 
-Every connector on the board mates with something in the lab inventory; nothing needs a JST-GH crimper.
+Every connector on the board mates with something in the lab inventory.
 
 | On the board | Footprint | From your lab | Notes |
 |---|---|---|---|
 | J1 (12 V in) | 4-pole 5.08 mm screw terminal, 1.3 mm holes | 2 blue 2-pole screw blocks, slid together | 5.0 or 5.08 mm pitch both fit (0.3 mm play a hole). Wire entries toward the board edge |
 | J5 (5 V out) | 6-pole, the same | 3 blue 2-pole blocks | So 5 blocks a board, 10 for two |
-| J2, J3, J4 (doors, piezo) | JST-GH 4-pin, assembled by JLCPCB | 3 × 4-pin elechawk GH1.25 → Dupont pigtails (20 cm, pre-crimped) | The door cable joins the pigtail with solder and heat-shrink: a Dupont joint doesn't lock and the door run vibrates |
-| J6 (Pi link) | JST-GH 6-pin | 1 × 6-pin pigtail + your 40-pin GPIO ribbon | See [Connecting the Pi](#connecting-the-pi) |
+| J2, J3 (doors) | JST-GH 4-pin, assembled by JLCPCB | 2 × 4-pin elechawk GH1.25 → Dupont pigtails (20 cm, pre-crimped) | Label Left vs Right (`PCB-33`): the door cable joins the pigtail with solder and heat-shrink |
+| J4 (piezo) | JST-XH 4-pin vertical (`B4B-XH-A`), 2.50 mm | Lab JST-XH 4-pin header + housing + contacts | Crimped with PR-3254; keyed distinct from `J2`/`J3` GH-4 (`PCB-33`) |
+| J6 (Pi link) | JST-XH 6-pin vertical (`B6B-XH-A`), 2.50 mm | Lab JST-XH 6-pin header + housing + contacts | Keyed distinct from `J7` GH-6 (`PCB-33`); crimp directly onto the 6 peeled Pi ribbon wires with PR-3254. See [Connecting the Pi](#connecting-the-pi) |
 | J7 (GPS) | JST-GH 6-pin, Pixhawk pinout | The GPS's own GH cable if it has one, or a 6-pin pigtail | Pins: 1 5 V, 2 TX (to the GPS's RX), 3 RX (from its TX), 4 SCL, 5 SDA, 6 GND. Check the GPS cable against this first; R907/R908 swap TX and RX |
 | J8 (fan) | 1×2 2.54 mm right-angle male header | A right-angle strip from the Dupont kit, or a straight one bent 90° | The fan's Dupont plug fits it |
 | A1 (DevKit) | 2 × 1×15 female 2.54 mm | Female header strips | Standard 8.5 mm tall: the enclosure allows 16 mm over the board for socket plus DevKit. Cutting a strip costs one position a cut, so plan ~1.5 × 1×40 strips a board |
 | A2 (CC1101) | 2×4 female 2.54 mm | A 2×4 socket or two 1×4 strips side by side | — |
 | J9–J14 (DNP) | 2.54 mm headers | Male strips, only if you ever need them (`J9` I2C + expander, `J10` alt CC1101, `J11` ext 12 V, `J12` ext 5 V ESP, `J13` `SAFE PWR`, `J14` `SAFE PI`) | — |
 
-The Preciva PR-3254 crimps Dupont (and JST-XH) contacts, not the 1.25 mm GH ones; the pre-crimped pigtails cover all of those. The JST-XH kit isn't used on this board. **Count before you order:** 3 × 4-pin and 1–2 × 6-pin GH pigtails a unit, 5 two-pole blocks a board, and the female strips. The pigtails' Dupont ends are usually female: check yours, it decides how the Pi's ribbon joins J6.
+The Preciva PR-3254 crimps Dupont and JST-XH (2.50 mm) contacts on `J4` and `J6`, while the pre-crimped GH1.25 pigtails cover `J2`, `J3` and `J7` (no GH crimper needed). **Count before you order:** 2 × 4-pin and 0–1 × 6-pin GH pigtails a unit, `B4B-XH-A` + `B6B-XH-A` headers/housings/contacts from the XH kit, 5 two-pole screw blocks a board, and the female strips.
 
 ## Connecting the Pi
 
-J6 (GH-6, silkscreen `PI`) is the whole Pi ↔ ESP32 link. At the Pi it uses your 40-pin GPIO ribbon cable: its IDC plug stands ~12.5 mm on the header, where straight Dupont plugs (~22 mm) would hit this board.
+J6 (XH-6, silkscreen `PI`) is the whole Pi ↔ ESP32 link. At the Pi it uses your 40-pin GPIO ribbon cable: its IDC plug stands ~12.5 mm on the header, where straight Dupont plugs (~22 mm) would hit this board.
 
 | J6 pin | Signal | Pi header pin | Pi GPIO | On the carrier |
 |---|---|---|---|---|
@@ -119,8 +122,8 @@ J6 (GH-6, silkscreen `PI`) is the whole Pi ↔ ESP32 link. At the Pi it uses you
 
 1. Push the ribbon's IDC onto the Pi's GPIO header with the red stripe (conductor 1) on pin 1, the header's end away from the USB ports. Conductor n is then pin n.
 2. Cut the ribbon ~10 cm from that plug and peel off conductors 6, 8, 10, 12, 15 and 16. Trim the other 34 back a few millimetres and seal their cut edge with heat-shrink or tape: pins 2 and 4 are the Pi's 5 V. Strip 3 mm of each of the six.
-3. Join each to its pigtail lead from the table. For the car, solder and heat-shrink them. For the bench, crimp male Dupont pins on the ribbon wires (PR-3254; the 28 AWG ribbon wire is below its 26 AWG die, so fold the stripped end double) and plug them into the pigtail's female housings.
-4. Before power, and before the IDC goes on the Pi, plug the pigtail into J6 and ring each join from its IDC hole (a male Dupont pin in the hole makes a probe point) to the board: GND, TP15, TP16, R903, Q901, Q902. Check that the 5 V holes (2, 4) reach nothing.
+3. Crimp JST-XH female contacts onto the 6 peeled ribbon conductors with PR-3254 (fold the stripped 28 AWG conductor double if needed for a solid grip) and snap them into the 6-pin XH housing matching the table above.
+4. Before power, and before the IDC goes on the Pi, plug the XH housing into J6 and ring each pin from its IDC hole (a male Dupont pin in the hole makes a probe point) to the board: GND, TP15, TP16, R903, Q901, Q902. Check that the 5 V holes (2, 4) reach nothing.
 
 **Pi set-up**, in `config.txt`, with no `console=serial0,...` in `cmdline.txt`:
 
@@ -149,10 +152,10 @@ Why I2C6 and not the usual I2C1 (pins 3/5): I2C1 has fixed 1.8 kΩ pull-ups, and
 Use a bench supply with a current limit, the DevKit and the CC1101 out of their sockets, and nothing on J5.
 
 1. Look over the INA226s (U101, U202, 0.5 mm pitch) and the TCA9534 (U802) for bridges. With the power off, measure J1 + to − (more than 10 kΩ), TP4 (5V_PI) to GND and TP6 (3V3) to GND (both more than 100 Ω).
-2. 12.0 V, limit **0.25 A**. D102 (green, 12 V) lights. TP1 and TP2 read ~12 V. After ~1.3 s TP3/TP4 read **5.17 V ± 2 %**, TP5 (5V_ESP) 5.17 V, TP6 and TP7 3.30 V. With no load the input current stays under ~50 mA.
-3. Reverse polarity, limit 0.1 A: no current, nothing lights.
+2. 12.0 V, limit **0.25 A**. D102 (green, 12 V) lights. TP1 and TP2 read ~12 V. After ~1.3 s TP3/TP4 read **5.10–5.22 V** unloaded (nominal **5.17 V**), TP5 (5V_ESP) 5.17 V, TP6 and TP7 3.30 V. With no load the input current stays under ~50 mA.
+3. Reverse polarity, limit 0.1 A: no current, nothing lights. Also verify the latching OVP trip (`PCB-31`) on a current-limited bench supply before vehicle install: momentarily feed 5.7–5.9 V from a separate current-limited channel onto `TP4` (`5V_PI`) or `TP5` (`5V_ESP`), confirm U102/U103 trips, Q102 opens, and the input draw drops to < 10 mA until 12 V is power-cycled.
 4. Insert the DevKit (antenna end at the `ESP32 ANTENNA END` mark) and flash the firmware. Run an I2C scan: 0x20, 0x40, 0x41, 0x48.
-5. Load J5 (an electronic load or power resistors): 1 A, then 3 A, then 5 A for a minute each, with the supply's limit at 3 A. Pass: ≥ 5.05 V at J5 at 5 A, and U201, D201 and L201 below 85 °C after 10 minutes at 3 A.
+5. Load J5 (an electronic load or power resistors): 1 A, then 3 A, then 5 A for a minute each, with the supply's limit at 3 A. Pass: ≥ 5.05 V at J5 at 5 A (R203 senses after R211) and ≥ 4.95 V at the Pi's GPIO 5 V pin at full load, and U201, D201 and L201 below 85 °C after 10 minutes at 3 A.
 6. `PI_INHIBIT` high: 5V_PI goes off within milliseconds and comes back ~1.3 s after release.
 7. 12 V on J2 pins 1–2: D501 lights and TP12 (BLINK_L_OC) goes low; the same on J3 for the right side. Then the LEDs, piezo and fan from the firmware's test mode.
 8. Insert the CC1101 and run bench test B6 (the noise floor with the Pi and the cameras on).
@@ -164,14 +167,14 @@ Rev A is built to be reworked, not reordered:
 
 | If… | …do this |
 |---|---|
-| The Pi buck misbehaves | Remove R201 and R202 (two 1206 0 Ω links). Wire a 5 V / 5 A module (for example the UCTRONICS buck) from J11 (12 V + GND, fit a 2×2 header) to J5's 5 V and GND terminals |
-| The ESP32 buck misbehaves | Remove R301 and feed a 5 V module into J12 (5V_ESP_RAW + GND) — **or** remove R301 and R309 and drop a 2.54 mm jumper cap across `J13` pins 2–3 (`5V_ESP` ↔ `5V_PI`) to run the ESP rail off the 5 A Pi buck |
+| The Pi buck misbehaves | Remove R201 and R202 (two 1206 0 Ω links) **and** remove R211 and check `D201` / `5V_PI` is not shorted before feeding an external 5 V / 5 A module (`PCB-39`). Then wire the module from J11 (12 V + GND, fit a 2×2 header) to J5's 5 V and GND terminals |
+| The ESP32 buck misbehaves | Remove R301 and R309 (`PCB-39`: isolates a shorted `D301` through `L301` before external feed) and wire a 5 V module from J11 to the load side of R309 — **or** drop a 2.54 mm jumper cap across `J13` pins 2–3 (`5V_ESP` ↔ `5V_PI`) to run the ESP rail off the 5 A Pi buck |
 | You want to probe/override power rails or buck enables on the bench | Fit a 1×6 2.54 mm header on `J13` (`SAFE PWR`, top edge): `1 GND · 2 5V_ESP · 3 5V_PI · 4 3V3 · 5 EN_PI · 6 EN_ESP` (jumper pin 5 to pin 1 to hold the Pi buck off during testing) |
-| You want a 2.54 mm Pi UART / I2C-enable tap (bypassing 1.25 mm `J6`) | Fit a 1×4 2.54 mm header on `J14` (`SAFE PI`, top edge): `1 GND · 2 PI_TXD · 3 PI_RXD · 4 PI_AUX_C` (connect a USB-UART adapter, logic analyzer, or Dupont jumper wires directly) |
-| A rail needs trimming | Top feedback resistor R203 (Pi) or R303 (ESP), 0603: 82 kΩ → 5.17 V, 80.6 kΩ → 5.10 V, 78.7 kΩ → 5.00 V |
-| The AM radio buzzes | The 441/485 kHz harmonics land in the AM band. RT R206 (Pi) or R306 (ESP) → **43 kΩ** moves the switching above the band (~2.2 MHz), for ~0.5 W more heat at 3 A |
+| You want a 2.54 mm Pi UART / I2C-enable tap (bypassing `J6`) | Fit a 1×4 2.54 mm header on `J14` (`SAFE PI`, top edge): `1 GND · 2 PI_TXD · 3 PI_RXD · 4 PI_AUX_C` (connect a USB-UART adapter, logic analyzer, or Dupont jumper wires directly) |
+| A rail needs trimming | Top feedback resistor R203 (Pi, senses `5V_PI`) or R303 (ESP), 0603: 82 kΩ → 5.17 V, 80.6 kΩ → 5.10 V, 78.7 kΩ → 5.00 V |
+| The AM radio buzzes | The 441/485 kHz harmonics land in the AM band. Verify TPS54560B minimum on-time (~135 ns) and thermal budget at your highest `12V_BUS` voltage first (`PCB-40`): an intermediate shift (e.g. RT ~75 kΩ ≈ 1.3 MHz, still below AM/FM-IF or above 530–1700 kHz only with verified dropout margins; **43 kΩ** / 2.2 MHz exceeds the 135 ns minimum on-time above ~19 V) |
 | The Pi starts too early or too late | C213 (EN delay); remove Q201 to disable `PI_INHIBIT` |
-| Q101 (reverse-protection FET) dies open | Bridge its tab to pin 3 with a short wire: it runs without reverse protection until you replace the FET |
+| Q101 or Q102 (P-MOSFETs) dies open | Verify no downstream short (`U102`/`U103` OVP clear), then replace or bridge the failed FET's tab to pin 3 carefully only for bench diagnostics |
 | You want to measure a bucks' input current with a meter | Lift R104 (the 12 V shunt) and put the meter across its pads |
 | A GPIO is wrong or damaged | Lift its series resistor beside the DevKit pin and wire the signal to another pin; five spare expander pins (P3–P7) and I2C are on J9 (fit a 2×5 header) |
 | The GPS has TX and RX swapped | Move R905/R906 to R907/R908 |
@@ -180,24 +183,24 @@ Rev A is built to be reworked, not reordered:
 | The CC1101 module has another pinout | Leave A2 empty, fit J10 (1×8) and wire the module to it |
 | A blinker should use board ground | Fit R505 (left) or R510 (right), 0 Ω. For an isolated AUX input, remove R515 |
 | The fan must always run | Remove R612: R611 then holds it on |
-| More capacitance | Empty pads: C204/C304 (input, 1206), C210/C310 (output, 1206) |
+| More capacitance | Empty input cap pads: C204/C304 (1206). Output banks C206–C210 and C306–C310 are all populated (5 × 47 µF per rail) |
 | The XC6206 (3V3) fails | Remove R311 and fit R312 (0 Ω): the DevKit's own 3.3 V then feeds the I2C chips and the radio |
 | Something draws too much | Read the INA226s (0x40: 12 V in, 0x41: Pi 5 V) and the TMP75; probe the test pads |
 
-There are 23 signal and rail test pads plus 2 GND pads, all on the parts side.
+There are 23 signal and rail test pads plus 2 GND pads, all on the parts side and clear of the `A1`/`A2` sockets.
 
 ## Cost
 
-An estimate for 5 boards with 2 assembled, from JLCPCB's live part prices with their attrition and minimum quantities (2026-11-27). JLCPCB's quote at checkout is the real number.
+An estimate for 5 boards with 2 assembled, from JLCPCB's live part prices with their attrition and minimum quantities. JLCPCB's quote at checkout is the real number.
 
 | Item | Estimate |
 |---|---|
 | 5 bare boards: 2 layers, 100 × 100 mm, 1.6 mm, 1 oz, lead-free HASL, tented vias | $2 (standard JLCPCB 2-layer price) |
 | Economic PCBA: setup fee and stencil | ~$9.70 ($8.18 + $1.53) |
-| Extended-part fees: **6 extended lines** × ~$3.07 (4 lines moved to Preferred at $0; 7 chunky 2/3-pad SMD power parts and the TMP75 moved to hand-solder to stay under $59) | ~$18.40 |
-| Parts for 2 boards: 6 extended + 4 preferred + 41 basic (51 BOM lines), with JLCPCB's attrition and minimum quantities | ~$22–23 |
-| Placement: 169 placements and ~436 solder joints a board at ~$0.0016 a joint | ~$1.40 |
-| **JLCPCB merchandise subtotal (must stay < $59.00 for Global Standard Direct Line)** | **~$53–$57** (~$45–$51 w/ monthly SMT coupon) |
+| Extended-part fees: **6 extended lines** × ~$3.07 (5 lines moved to Preferred at $0; 8 chunky 2/3-pad SMD power parts and the TMP75 moved to hand-solder to stay under $59) | ~$18.40 |
+| Parts for 2 boards: 6 extended + 5 preferred + 45 basic (56 BOM lines), with JLCPCB's attrition and minimum quantities | ~$23–$24 |
+| Placement: 195 placements and ~500 solder joints a board at ~$0.0016 a joint | ~$1.60 |
+| **JLCPCB merchandise subtotal (must stay < $59.00 for Global Standard Direct Line)** | **~$55** (< $59.00; ~$47–$52 w/ monthly SMT coupon) |
 | Shipping: Global Standard Direct Line (unlocked below $59.00) | ~$5–$10 (vs. $59.99 UPS Express + $26.64 duties + $4.44 fee above $59) |
 
-**Why not have JLCPCB place the last 8 SMD parts?** Their extended lines add ~$20–$24 to the JLCPCB merchandise total (to **~$76**), crossing JLCPCB's **$59.00 Global Standard Direct Line ceiling** and forcing UPS Express DDP ($167.17 checkout total). Buying those 8 parts from LCSC (~$5–$6 + shipping) keeps the all-in cost around **~$75–$88** instead of **$167**, while JLCPCB still places all 169 tiny, fine-pitch, PowerPAD and inductor parts. The 5 THT connectors come from your lab inventory. The three spare bare boards cost nothing extra.
+**Why not have JLCPCB place the last 9 SMD parts?** Their extended lines add ~$20–$24 to the JLCPCB merchandise total (pushing above $76), crossing JLCPCB's **$59.00 Global Standard Direct Line ceiling** and forcing UPS Express DDP ($167.17 checkout total). Buying those 9 parts from LCSC (~$6–$7 + shipping) keeps the all-in cost well under **$95** instead of **$167**, while JLCPCB still places all 195 tiny, fine-pitch, PowerPAD and inductor parts. The 7 THT connectors come from your lab inventory. The three spare bare boards cost nothing extra.

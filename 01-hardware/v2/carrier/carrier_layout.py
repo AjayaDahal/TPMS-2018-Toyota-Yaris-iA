@@ -41,8 +41,8 @@ CC1101_BOARD = (70.8, 53.6, 85.8, 83.6)           # module outline, 11 mm above 
 CC1101_SMA = (75.1, 42.6, 81.5, 53.6)             # its SMA jack (7.8-14.7 mm above the board)
 
 # approximate heights above the board (mm) of the tall parts, for the fan-zone and coax checks
-HEIGHTS = {"J1": 10.0, "J5": 10.0, "A1": 15.8, "A2": 15.5, "C104": 7.7, "J8": 5.0, "J9": 8.5, "J10": 8.5,
-           "J11": 8.5, "J12": 8.5, "J13": 8.5, "J14": 8.5}
+HEIGHTS = {"J1": 10.0, "J4": 10.5, "J5": 10.0, "J6": 10.5, "A1": 15.8, "A2": 15.5, "C104": 7.7, "J8": 5.0,
+           "J9": 8.5, "J10": 8.5, "J11": 8.5, "J12": 8.5, "J13": 8.5, "J14": 8.5}
 
 
 def _rot(lx, ly, r):
@@ -95,10 +95,11 @@ def fixed():
     P["A2"] = (CC1101_XY[0], CC1101_XY[1], 0)
     P["J5"] = (83.4, 7.6, 180)          # 5 V out, wire entries toward the top edge
     P["J1"] = (14.0, 94.0, 0)           # 12 V in, wire entries toward the bottom edge (lid cable exit below)
-    for ref, x in (("J4", 38.3), ("J2", 48.5), ("J3", 58.7)):
-        P[ref] = (x, 96.6, 0)           # GH-4, mouths on the bottom edge
-    P["J6"] = (70.1, 96.6, 0)           # GH-6 Pi link (UART, spare line, I2C), under the Pi's GPIO pins 1-12
-    P["J7"] = (83.8, 96.6, 0)           # GH-6 GPS
+    P["J2"] = (38.0, 96.6, 0)           # GH-4 DOOR_L, mouth on the bottom edge
+    P["J3"] = (48.0, 96.6, 0)           # GH-4 DOOR_R, mouth on the bottom edge
+    P["J6"] = (57.5, 95.2, 0)           # JST-XH 6-pin vertical PI link (physically keyed distinct from GH-6 GPS)
+    P["J7"] = (83.8, 96.6, 0)           # GH-6 GPS (sole GH-6 on the board)
+    P["J4"] = (59.5, 67.2, 0)           # JST-XH 4-pin vertical BUZ + BTN (center-right plaza, keyed != GH-4)
     P["J8"] = (30.5, 12.6, 0)           # fan header (top of the fan zone), right-angle pins point +x
     P["J10"] = (89.4, 62.0, 0)          # DNP CC1101 breakout, 1x8 down +y
     P["J9"] = (93.4, 62.0, 0)           # DNP expansion 2x5
@@ -111,7 +112,8 @@ def fixed():
     # 12 V input chain, left of J1
     P["F101"] = (14.0, 84.5, 90)
     P["D101"] = (6.6, 84.2, 180)        # TVS: its VIN_FUSED pad next to the fuse, GND pad toward the edge
-    P["Q101"] = (21.0, 81.5, 180)
+    P["Q101"] = (21.0, 83.2, 180)
+    P["Q102"] = (24.8, 75.6, 180)       # back-to-back OVP disconnect P-FET: tab (12V_SW) faces L101
     P["L101"] = (14.5, 70.0, 90)
     P["C104"] = (4.6, 70.0, 270)
     P["R104"] = (23.7, 63.5, 0)
@@ -126,7 +128,7 @@ def fixed():
     P["U802"] = (94.0, 50.0, 90)
     P["U501"] = (50.0, 78.6, 0)
     P["U502"] = (60.4, 78.6, 0)
-    P["U503"] = (38.6, 75.0, 0)
+    P["U503"] = (40.8, 74.5, 0)         # shifted 2.2 mm right so x=35.2 stays open for TP2 -> F601
     P["Q601"] = (52.4, 88.4, 0)
     P["Q602"] = (62.6, 88.4, 0)
     P["Q603"] = (42.0, 85.2, 0)
@@ -153,7 +155,7 @@ def soft():
         S[ref] = (x0 + 18.9, pin_y[n], 180 if ref in esp_pad1 else 0)
     S["R907"] = (x0 + 7.4, pin_y[10], 0)            # DNP GPS swap pair beside R905 / R906
     S["R908"] = (x0 + 7.4, pin_y[7], 180)
-    S["R214"] = (79.4, 21.6, 0)                     # 5V_PI rail-up divider: top resistor at the rail ...
+    S["R214"] = (80.6, 21.6, 0)                     # 5V_PI rail-up divider: clear of x=78.6 feedback strap
     S["R215"] = (x0 + 18.9, pin_y[13], 0)           # ... pull-down at IO15 (PGOOD reads low if the trace is cut)
     S["C314"] = (5.0, 56.2, 90)
     S["R518"] = (19.6, 59.4, 90)                    # ACC sense: 100 k at the 12 V source ...
@@ -165,33 +167,60 @@ def soft():
     S["R612"] = (48.0, 12.0, 0)                     # fan gate: series from the expander, pull-up to 3V3
     S["R611"] = (48.0, 13.8, 0)
     S["C801"] = (79.6, 28.6, 90)                    # above the TMP75's V+ pin
-    # 12 V input chain
-    S["R101"] = (29.8, 81.5, 270)
-    S["R102"] = (29.8, 85.0, 270)
-    S["C101"] = (30.5, 76.5, 90)
+    # 12 V input chain & active latching OVP (keep x=32..36 clear at y=60..87 for 12V_RP & TP2->F601 straps,
+    # and keep x=52.2 (y=17..50) / y=50 (x=52..58.5) clear for the 12V_ESPB buck strap)
+    S["R101"] = (29.8, 82.6, 270)
+    S["R102"] = (29.8, 86.0, 270)
+    S["C101"] = (31.6, 84.5, 270)
+    S["R108"] = (38.0, 69.5, 90)
+    S["R109"] = (40.2, 69.5, 90)
+    S["Q105"] = (38.0, 65.8, 0)
+    S["R117"] = (42.4, 69.5, 90)
+    S["Q103"] = (55.6, 44.0, 0)
+    S["R110"] = (54.4, 41.0, 0)
+    S["C108"] = (59.6, 44.6, 0)
+    S["R115"] = (57.6, 41.0, 0)
+    S["R116"] = (60.8, 41.0, 0)
+    S["R114"] = (55.4, 47.4, 0)
+    S["R118"] = (59.4, 47.4, 0)
+    S["Q104"] = (55.2, 53.2, 0)
+    S["R112"] = (60.8, 52.8, 90)
+    S["R113"] = (60.8, 56.2, 90)
+    S["C109"] = (60.8, 42.8, 0)
+    S["R119"] = (61.2, 47.4, 90)
     S["C102"] = (6.5, 61.5, 90)                     # pi-filter output caps upright: 12V_PROT pads at the bottom
     S["C103"] = (11.6, 61.5, 90)                    # so one strap joins them, the inductor and the shunt
     S["C105"] = (16.6, 61.5, 0)
     S["R106"] = (29.3, 64.2, 0)                     # INA1 sense filters: 12V_BUS tap beside the shunt's
     S["R105"] = (29.3, 66.6, 0)                     # right pad, 12V_PROT tap below it (the sense straps
     S["C106"] = (29.3, 68.6, 0)                     # from the two shunt pads don't cross)
-    S["C107"] = (23.7, 71.6, 0)
+    S["C107"] = (29.3, 70.6, 0)
     S["R107"] = (9.5, 78.6, 0)
     S["D102"] = (5.0, 78.6, 180)
-    # bucks' links and outputs
+    # bucks' links and outputs (+ 5V_ESP OVP supervisor & dump clamp)
     S["R201"] = (63.0, 58.6, 0)
     S["R202"] = (63.0, 61.0, 0)
     S["R301"] = (57.0, 60.0, 0)
     S["R309"] = (46.6, 58.8, 0)
     S["R310"] = (50.8, 58.0, 0)
     S["D303"] = (50.8, 59.8, 180)
-    # 5V_PI monitor and indicators
+    S["Q302"] = (35.2, 54.8, 0)
+    S["U103"] = (84.0, 43.0, 90)
+    S["R314"] = (88.0, 43.0, 0)
+    S["R315"] = (91.5, 43.0, 0)
+    S["C318"] = (95.0, 43.0, 0)
+    # 5V_PI monitor, indicators & 5V_PI OVP supervisor & dump clamp
     S["R212"] = (75.2, 20.6, 90)
-    S["R213"] = (75.2, 16.4, 90)
-    S["C214"] = (77.0, 18.5, 90)
+    S["R213"] = (75.2, 15.8, 90)
+    S["C214"] = (77.0, 19.0, 90)
     S["C215"] = (73.6, 22.9, 0)
     S["R216"] = (88.6, 21.4, 0)
     S["D204"] = (92.2, 21.4, 180)
+    S["Q202"] = (84.0, 17.0, 0)
+    S["U102"] = (84.0, 21.5, 0)
+    S["R217"] = (84.0, 25.0, 0)
+    S["R218"] = (87.5, 25.0, 0)
+    S["C216"] = (91.0, 25.0, 0)
     # 3.3 V and radio supply, under the CC1101 module
     S["C315"] = (74.6, 70.0, 90)
     S["C316"] = (80.6, 70.0, 90)
@@ -215,23 +244,23 @@ def soft():
         S[rpu] = (53.6 + dx, 74.6, 90)
         S[cf] = (55.4 + dx, 74.6, 90)
         S[rtie] = (48.6 + dx, 92.4, 0)
-    S["R511"] = (34.0, 80.6, 90)
-    S["R512"] = (36.2, 80.6, 90)
-    S["D505"] = (38.4, 80.6, 90)
-    S["D506"] = (42.0, 80.6, 0)
-    S["R513"] = (44.0, 73.2, 90)
-    S["C503"] = (44.0, 76.6, 90)
-    S["R514"] = (45.8, 76.6, 90)
-    S["R515"] = (27.0, 87.4, 0)
+    S["R511"] = (37.2, 80.6, 90)
+    S["R512"] = (39.4, 80.6, 90)
+    S["D505"] = (41.6, 80.6, 90)
+    S["D506"] = (44.4, 80.6, 0)
+    S["R513"] = (46.0, 73.2, 90)
+    S["C503"] = (46.0, 76.6, 90)
+    S["R514"] = (48.4, 73.4, 180)
+    S["R515"] = (49.0, 82.0, 0)
     # door LED, piezo and button drivers
     S["R602"] = (52.4, 91.6, 0)
     S["R603"] = (50.6, 84.6, 90)
     S["R604"] = (52.6, 84.6, 90)
-    S["R606"] = (62.6, 91.6, 0)
+    S["R606"] = (62.6, 91.2, 0)
     S["R607"] = (60.8, 84.6, 90)
     S["R608"] = (62.8, 84.6, 90)
-    S["R610"] = (42.0, 88.6, 0)
-    S["D601"] = (40.0, 90.5, 0)                     # leaves room for the BUZ label above J4
+    S["R610"] = (42.0, 88.2, 0)
+    S["D601"] = (40.0, 90.5, 0)
     S["R516"] = (34.0, 91.2, 90)
     S["C504"] = (35.8, 91.2, 90)
     # Pi link, GPS
@@ -250,14 +279,14 @@ def soft():
     return S
 
 
-# test pads by net: approximate spots
+# test pads by net: approximate spots (all outside A1 and A2 outlines so probes fit with modules plugged in)
 TP_AT = {
-    "12V_PROT": (9.2, 66.0), "12V_BUS": (32.0, 60.6), "5V_PI_RAW": (63.8, 15.6), "5V_PI": (81.6, 16.4),
-    "5V_ESP": (55.6, 57.6), "3V3": (80.4, 76.4), "3V3_RF": (83.0, 76.4), "DEVKIT_VIN": (14.6, 56.6),
-    "EN_PI": (80.6, 46.0), "EN_ESP": (31.4, 18.0), "ACC_DIV": (16.0, 42.0), "BLINK_L_OC": (55.6, 80.0),
-    "BLINK_R_OC": (66.0, 80.0), "AUX_OPTO": (46.6, 79.6), "PI_TXD": (74.8, 91.6), "PI_RXD": (77.2, 91.6),
-    "GPS_RXD_C": (79.6, 91.6), "GPS_TXD_C": (82.0, 91.6), "I2C_SDA": (16.0, 46.0), "I2C_SCL": (16.0, 48.4),
-    "CC_GDO0": (86.2, 86.4), "CC_GDO2": (88.6, 86.4), "POD_BTN": (33.8, 83.4),
+    "12V_PROT": (30.4, 56.0), "12V_BUS": (32.0, 60.6), "5V_PI_RAW": (63.8, 15.6), "5V_PI": (81.6, 16.4),
+    "5V_ESP": (55.6, 57.6), "3V3": (87.2, 76.4), "3V3_RF": (87.2, 79.0), "DEVKIT_VIN": (30.4, 52.0),
+    "EN_PI": (80.6, 46.0), "EN_ESP": (31.4, 18.0), "ACC_DIV": (30.4, 41.0), "BLINK_L_OC": (51.2, 72.6),
+    "BLINK_R_OC": (60.8, 74.5), "AUX_OPTO": (48.0, 79.6), "PI_TXD": (74.8, 91.6), "PI_RXD": (77.2, 91.6),
+    "GPS_RXD_C": (79.6, 91.6), "GPS_TXD_C": (82.0, 91.6), "I2C_SDA": (30.4, 44.5), "I2C_SCL": (30.4, 48.0),
+    "CC_GDO0": (86.2, 86.4), "CC_GDO2": (88.6, 86.4), "POD_BTN": (45.2, 88.2),
 }
 TP_GND_AT = [(2.6, 88.8), (93.0, 86.0)]
 
@@ -272,7 +301,8 @@ STRAPS = [
     ("VIN_RAW", "J1.1", "F101.1", 2.0),
     ("VIN_FUSED", "F101.2", "Q101.2", 2.0),
     ("VIN_FUSED", "F101.2", "D101.1", 1.5),
-    ("12V_RP", "Q101.3", "L101.1", 2.0),
+    ("12V_RP", "Q101.3", "Q102.3", 2.0, [(32.5, None), (32.5, None)]),
+    ("12V_SW", "Q102.2", "L101.1", 2.0),
     ("12V_RP", "Q101.3", "C101.1", 1.0),
     ("12V_RP", "C101.1", "R101.1", 0.4),
     ("12V_PROT", "L101.2", "R104.1", 2.0),
@@ -313,18 +343,20 @@ STRAPS = [
     ("12V_PROT", "R104.1", "R105.1", 0.3),
     ("12V_BUS", "R104.2", "R106.1", 0.3),
     ("5V_PI_RAW", "R211.1", "R212.1", 0.3),
-    ("5V_PI", "R211.2", "R213.1", 0.3),
+    ("5V_PI", "R211.2", "R213.1", 0.3, [(None, 14.0), (76.6, 14.0), (76.6, None)]),
+    ("5V_PI", "R211.2", "U202.8", 0.2, [(None, 17.5), (71.8, 17.5)]),
     # small branches boxed in by the straps above (0.2 mm fits between 0.5 mm-pitch pins)
     ("12V_PROT", "R105.1", "U101.8", 0.2),
-    ("5V_PI", "R213.1", "U202.8", 0.2),
+    ("5V_PI", "D203.1", "Q202.3", 1.0),
+    ("5V_ESP", "D302.1", "Q302.3", 1.0),
     ("5V_PI", "D203.1", "R216.1", 0.3),
     ("5V_PI", "R216.1", "R214.1", 0.25),
-    # the Pi buck regulates at the shunt's input pad (the Kelvin point): its feedback divider runs round the
-    # compensation parts to the INA226 filter resistor's 5V_PI_RAW pad
-    ("5V_PI_RAW", "R203.1", "R212.1", 0.25, [(77.6, None), (77.6, None)]),
+    # the Pi buck regulates post-shunt at 5V_PI (compensating R211's drop): its feedback divider runs round the
+    # compensation parts to the INA226 filter resistor's 5V_PI pad
+    ("5V_PI", "R203.1", "R213.1", 0.25, [(78.6, None), (78.6, None)]),
     # the piezo's PTC is walled off from the router by U101 and the shunt's Kelvin lines: a strap from the 12 V bus
-    # test pad straight down the free x = 32 corridor
-    ("12V_BUS", "TP2.1", "F601.1", 0.3),
+    # test pad down x = 35.2 (clearing the 12V_RP strap at x = 32.5)
+    ("12V_BUS", "TP2.1", "F601.1", 0.3, [(None, 71.0), (35.2, 71.0), (35.2, 85.0), (None, 85.0)]),
     # ESP32 buck feed, from its 0 R link at the 12 V bus: up beside the Pi buck's input caps, left under the
     # Pi buck's output caps, up between the two bucks (clear of L201 and the 5V_PI_RAW bus) and over the
     # top into the input capacitors

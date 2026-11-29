@@ -43,14 +43,14 @@ The [v2 premortem](../00-project-management/PREMORTEM_v2.md) remains the plan of
 | 08 | [Cameras and vision](08-cameras-and-vision.md) | **Act** | 0 / 3 / 4 / 1 / 1 | 2 (in the spec) | Two USB cameras on the Pi 4's single USB 2.0 hub (CAM-03); no camera chosen |
 | 09 | [Display and UI](09-display-and-ui.md) | Watch | 0 / 2 / 7 / 2 / 0 | — | Its size comes from photos: measure it before printing (DSP-10) |
 | 10 | [Enclosure and thermal](10-enclosure-and-thermal.md) | Watch | 0 / 2 / 8 / 3 / 1 | 1 | Heat (ENC-01); the TS-7's real size (ENC-03); the USB passthrough and the trim beside the opening are unmeasured (ENC-13) |
-| 11 | [Carrier PCB](11-carrier-pcb.md) | Watch | 0 / 1 / 14 / 8 / 2 | 19 (carrier design) | Ready to order; the quote must read 100 × 100 mm, and check the polarized parts in JLCPCB's placement preview (PCB-P2) |
+| 11 | [Carrier PCB](11-carrier-pcb.md) | Sound | 0 / 8 / 20 / 10 / 4 | 31 (19 original + 12 Rev A release fixes) | Bench bring-up checks before car install: verify `TP4` 5.10–5.22 V, exercise OVP latch trip, and capture EN/load-step waveforms (PCB-31/32/36/38) |
 | 12 | [Vehicle integration](12-vehicle-integration.md) | Watch | 0 / 0 / 7 / 2 / 1 | — | ACC during cranking (VEH-01); the repeater wire (VEH-07) |
 | 13 | [TPMS radio](13-tpms-radio.md) | Watch | 0 / 1 / 10 / 5 / 1 | 10 | The bench's RSSI squelch is proven on idle noise only: decode with it on, then port it to the v2 app (RF-01, RF-17) |
 | 14 | [v1 panel](14-v1-panel.md) | Watch | 0 / 0 / 4 / 10 / 1 | 7 | The regulator's heatsink pour is split (V1-01): fix before ordering |
 | 15 | [Viewer and tooling](15-viewer-and-tooling.md) | Sound | 0 / 1 / 11 / 10 / 0 | 17 | Hand-copied keep-outs in the viewer (VW-14) |
 | 16 | [Safety and legal](16-safety-and-legal.md) | Watch | 0 / 1 / 5 / 6 / 0 | 1 | Trusting an untested aid (SAF-01) |
 | 17 | [Project and repository](17-project-and-repo.md) | Sound | 0 / 0 / 4 / 3 / 1 | 2 | The plan was matched against an old inventory (PRJ-03) |
-| | **Total** | | **1 / 18 / 107 / 68 / 15** (209) | **83** | |
+| | **Total** | | **1 / 25 / 113 / 70 / 17** (226) | **95** | |
 
 **Since the audit:**
 - The TS-7 redesign closed 7 more findings (DSP-01, DSP-02, DSP-03, DSP-05, DSP-08, ENC-02, PI-03) and added 3 (DSP-10, DSP-11, RF-16).
@@ -61,11 +61,11 @@ The [v2 premortem](../00-project-management/PREMORTEM_v2.md) remains the plan of
 - The back's signature (2026-11-27: the AjayaDesign logo and the dedication on the bottom silkscreen) turned up one viewer bug and fixed it: the Bottom (L6) view showed a mirror image of the underside (VW-21). The board's copper, mask, paste and drill files are unchanged, checked geometrically.
 - Your first 315 MHz bench session (2026-11-26, [bench log](../02-firmware/bringup/RF_BENCH_TEST_LOG.md)) ran the real CC1101 for the first time. It decoded simulated EG53MA4 frames over the air from a USRP B205mini, and an RSSI squelch cut the idle noise edges by 99.7 % (RF-01, now partly fixed). Reviewing it (2026-11-27) added 2 findings and fixed both. The squelch's 5 ms hang time and fixed reading period could cut frames (RF-17). Any web page could drive the RF bench's transmitter through the viewer's API (VW-22).
 
-The counts above include all of them.
+- The Rev A release fixes (`PCB-31`–`PCB-42`) resolved the 12 findings in [carrier audit page 11](11-carrier-pcb.md#rev-a-release-review--resolution-2026-11-28): active latching `5.54 V` OVP disconnect (`Q102` + `U102`/`U103` `CJ431` + `Q202`/`Q302` `AO3400A`), post-shunt `R203` feedback + `5 × 47 µF` output banks, keyed `J4`/`J6` `JST-XH` headers, `HL2310A` piezo switch (`Q603`), `SMCJ22CA` (`35.5 V` clamp), split-paste PowerPAD footprints with diamond vias clear of `F.Paste`, clear `TP*` placements, and matching docs/title blocks (`56 BOM lines`, `195 placements`: `45 basic + 5 preferred + 6 extended`).
 
 ## The risks that matter most
 
-Ranked by what they would cost if ignored. The Pi's 5 V margin (PWR-01) and the prose-only schematic (PCB-01), the top two of the original list, are now fixed by the generated carrier board.
+Ranked by what they would cost if ignored. The regenerated Rev A carrier resolved `PCB-31` through `PCB-42`, leaving bench bring-up checks (`TP4` voltage, OVP latch trip, and EN/load-step waveforms) before car install. [Rev A release review](11-carrier-pcb.md#rev-a-release-review--resolution-2026-11-28)
 
 1. **Heat** ([PI-04](06-raspberry-pi.md), [ENC-01](10-enclosure-and-thermal.md)). By estimate the Pi throttles at a cabin of ~40–45 °C. Add the cheap margin before printing: a real heatsink and a ball-bearing fan. Then thermal test T1.
 2. **The cameras** ([CAM-01–03](08-cameras-and-vision.md)):

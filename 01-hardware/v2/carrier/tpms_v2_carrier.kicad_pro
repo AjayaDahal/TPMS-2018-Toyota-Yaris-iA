@@ -407,6 +407,10 @@
       },
       {
         "netclass": "PWR_HI",
+        "pattern": "12V_SW"
+      },
+      {
+        "netclass": "PWR_HI",
         "pattern": "12V_PROT"
       },
       {

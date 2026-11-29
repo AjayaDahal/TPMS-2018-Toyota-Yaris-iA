@@ -36,7 +36,7 @@ SMB = "Diode_SMD:D_SMB"
 SMC = "Diode_SMD:D_SMC"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 TO252 = "Package_TO_SOT_SMD:TO-252-2"
-PPAD8 = "Package_SO:TI_SO-PowerPAD-8"
+PPAD8 = "TPMS2:TI_SO-PowerPAD-8_SplitPaste"
 MSOP10 = "Package_SO:TSSOP-10_3x3mm_P0.5mm"      # INA226 DGS (VSSOP-10): TI land pattern 0.30 mm pads, 0.2 mm gaps
 SOIC8 = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
 TSSOP16 = "Package_SO:TSSOP-16_4.4x5mm_P0.65mm"
@@ -46,6 +46,8 @@ NANO2 = "Fuse:Fuse_Littelfuse-NANO2-451_453"
 F1812 = "Fuse:Fuse_1812_4532Metric"
 GH4 = "Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal"
 GH6 = "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal"
+XH4 = "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical"
+XH6 = "Connector_JST:JST_XH_B6B-XH-A_1x06_P2.50mm_Vertical"
 MKDS4 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal"
 MKDS6 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-6-5.08_1x06_P5.08mm_Horizontal"
 HDR1x2RA = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Horizontal"
@@ -78,44 +80,51 @@ LCSC = {
     (C0805, "10u"): "C15850", (C1206, "10u/50V"): "C13585", (C1206, "47u/10V"): "C96123",
     (CPE63, "47u/50V"): "C970679",
     (LED0805, "green"): "C2297", (LED0805, "yellow"): "C2296", (LED0603, "red"): "C2286",
-    (SOD123, "1N4148W"): "C81598", (SMA, "SS14"): "C2480", (SMC, "SS56C"): "C18199187", (SMC, "SMCJ24CA"): "C41411747",
+    (SOD123, "1N4148W"): "C81598", (SMA, "SS14"): "C2480", (SMC, "SS56C"): "C18199187", (SMC, "SMCJ22CA"): "C41411759",
     (SMB, "SMBJ6.0CA"): "C2925451",
-    (SOT23, "AO3400A"): "C20917", (SOT23, "2N7002"): "C8545", (TO252, "SUD50P06-15"): "C7503186",
+    (SOT23, "AO3400A"): "C20917", (SOT23, "HL2310A"): "C7420347", (SOT23, "2N7002"): "C8545",
+    (SOT23, "CJ431"): "C3113", (SOT23, "MMBT5401"): "C8326", (SOT23, "MMBT5551"): "C2145",
+    (TO252, "SUD50P06-15"): "C7503186",
     (PPAD8, "TPS54560B"): "C1850354", (MSOP10, "INA226"): "C49851", (SOIC8, "TMP75"): "C30389",
     (TSSOP16, "TCA9534"): "C783615", (SOT23, "XC6206P332MR"): "C5446", (FP_LTV357, "ICPL-356-50C"): "C42432283",
     (MWSA, "6.8uH"): "C408485", (FB0603, "600R@100MHz"): "C1002",
     (NANO2, "4A"): "C27515", (F1812, "0.5A/60V"): "C70113",
     (GH4, "GH-4"): "C189895", (GH6, "GH-6"): "C133065",
 }
-PREFERRED = {"C41411747", "C18199187", "C2925451", "C42432283"}          # $0 feeder fee on Economic PCBA
+PREFERRED = {"C41411759", "C18199187", "C2925451", "C42432283", "C7420347"}  # $0 feeder fee on Economic PCBA
 EXTENDED = {"C1850354", "C49851", "C408485", "C783615", "C189895", "C133065"}  # 6 extended lines on PCBA
 MPN = {
     "C1850354": "TI TPS54560BDDAR", "C49851": "TI INA226AIDGSR", "C30389": "TI TMP75AIDR",
     "C783615": "TI TCA9534PWR", "C5446": "Torex XC6206P332MR-G", "C42432283": "ICPL-356-50CEAXW",
-    "C408485": "Sunlord MWSA1004S-6R8MT", "C18199187": "SS56C", "C41411747": "SMCJ24CA",
+    "C408485": "Sunlord MWSA1004S-6R8MT", "C18199187": "SS56C", "C41411759": "SMCJ22CA",
     "C2925451": "SMBJ6.0CA", "C7503186": "UMW SUD50P06-15", "C27515": "Littelfuse 0451004.MRL",
-    "C70113": "Littelfuse mSMD050-60V", "C970679": "Lelon RVT1H470M0607", "C192580": "Viking RLM25FEER010",
+    "C70113": "TECHFUSE mSMD050-60V", "C970679": "DMBJ RVT1H470M0607", "C192580": "TA-I Tech RLM25FEER010",
     "C189895": "JST SM04B-GHS-TB(LF)(SN)", "C133065": "JST SM06B-GHS-TB(LF)(SN)", "C20917": "AOS AO3400A",
-    "C8545": "2N7002", "C2480": "SS14", "C81598": "1N4148W", "C1002": "Sunlord GZ1608D601TF",
+    "C7420347": "HL2310A", "C8545": "2N7002", "C3113": "CJ431", "C8326": "MMBT5401", "C2145": "MMBT5551",
+    "C2480": "SS14", "C81598": "1N4148W", "C1002": "Sunlord GZ1608D601TF",
 }
-# Hand-soldered parts: 5 THT connectors + 7 SMD parts that LCSC sells retail (5 extended lines). Keeping these lines
-# off JLCPCB Economic PCBA keeps the merchandise total under JLCPCB's $59.00 Global Standard Direct Line cutoff
-# (above it, checkout forces UPS Express DDP: ~$91 shipping + duties). The 6.8 uH inductors (C408485) stay on PCBA:
-# JLCPCB stocks them for assembly only and LCSC does not sell them retail, so they could not be bought loose.
+# Hand-soldered parts: 7 THT connectors + 8 SMD parts that LCSC sells retail. Keeping the high-fee / non-Critical SMD
+# power parts off JLCPCB Economic PCBA keeps the merchandise total under JLCPCB's $59.00 Global Standard Direct Line
+# cutoff (above it, checkout forces UPS Express DDP: ~$91 shipping + duties). The 6.8 uH inductors (C408485) stay on
+# PCBA: JLCPCB stocks them for assembly only and LCSC does not sell them retail, so they could not be bought loose.
 HAND = {
     "J1": "4-pos 5.08 mm screw terminal, horizontal entry (Phoenix MKDS 1,5/4-5,08, KF301-4P, or 2x KF301-2P "
           "side by side: 5.0 or 5.08 mm pitch both fit)",
+    "J4": "4-pin JST-XH vertical header, 2.50 mm (B4B-XH-A from lab JST-XH kit; physically keyed distinct from GH-4 doors)",
     "J5": "6-pos 5.08 mm screw terminal, horizontal entry (Phoenix MKDS 1,5/6-5,08, 2x KF301-3P or 3x KF301-2P)",
+    "J6": "6-pin JST-XH vertical header, 2.50 mm (B6B-XH-A from lab JST-XH kit; physically keyed distinct from GH-6 GPS; "
+          "crimp directly onto the 6 peeled Pi ribbon wires with PR-3254)",
     "A1": "2x 1x15 2.54 mm female header, 8.5 mm (solder the row that matches your DevKit: 0.9 or 1.0 in)",
     "A2": "2x4 2.54 mm female header, 8.5 mm (CC1101 module socket)",
     "J8": "1x2 2.54 mm right-angle male header (fan lead)",
-    "C104": "47u/50V electrolytic, 6.3x7.7 SMD (LCSC C970679, Lelon RVT1H470M0607) or leaded 47u/50V from lab bin",
+    "C104": "47u/50V electrolytic, 6.3x7.7 SMD (LCSC C970679, DMBJ RVT1H470M0607) or leaded 47u/50V from lab bin",
     "F101": "4A 2410 NANO2 fast SMD fuse (LCSC C27515, Littelfuse 0451004.MRL)",
-    "F601": "0.5A/60V 1812 PTC polyfuse (LCSC C70113, Littelfuse mSMD050-60V)",
-    "F901": "0.5A/60V 1812 PTC polyfuse (LCSC C70113, Littelfuse mSMD050-60V)",
+    "F601": "0.5A/60V 1812 PTC polyfuse (LCSC C70113, TECHFUSE mSMD050-60V)",
+    "F901": "0.5A/60V 1812 PTC polyfuse (LCSC C70113, TECHFUSE mSMD050-60V)",
     "Q101": "-60V P-MOSFET TO-252 DPAK, <=25 mOhm, G-D(tab)-S (LCSC C7503186 UMW SUD50P06-15, or Vishay SUD50P06-15-GE3)",
-    "R104": "10 mOhm 1% 2W 2512 current shunt (LCSC C192580, Viking RLM25FEER010)",
-    "R211": "10 mOhm 1% 2W 2512 current shunt (LCSC C192580, Viking RLM25FEER010)",
+    "Q102": "-60V P-MOSFET TO-252 DPAK, <=25 mOhm, G-D(tab)-S (LCSC C7503186 UMW SUD50P06-15, back-to-back OVP disconnect)",
+    "R104": "10 mOhm 1% 2W 2512 current shunt (LCSC C192580, TA-I Tech RLM25FEER010)",
+    "R211": "10 mOhm 1% 2W 2512 current shunt (LCSC C192580, TA-I Tech RLM25FEER010)",
     "U801": "TMP75AIDR temperature sensor, SOIC-8 (LCSC C30389, or TI TMP75AIDR from DigiKey/Mouser)",
 }
 
@@ -163,14 +172,36 @@ part("J1", "Connector_Generic:Conn_01x04", "12V_IN", MKDS4,
      {"1": "VIN_RAW", "2": "GND", "3": "AUX_IN", "4": "AUX_RET"}, hand=True,
      desc="12 V ACC in (1), GND (2), spare 12 V sense input (3) and its return (4)")
 part("F101", "Device:Fuse", "4A", NANO2, two("VIN_RAW", "VIN_FUSED"), hand=True, desc="NANO2 4 A fast fuse")
-part("D101", "Device:D_TVS", "SMCJ24CA", SMC, two("VIN_FUSED", "GND"),
-     desc="Bidirectional TVS: 26.7 V min breakdown (24 V jump start), 38.9 V clamp, reverse battery safe")
+part("D101", "Device:D_TVS", "SMCJ22CA", SMC, two("VIN_FUSED", "GND"),
+     desc="Bidirectional TVS (Preferred): 24.4 V min breakdown, 35.5 V max clamp < U101 36 V continuous limit")
 part("Q101", "Transistor_FET:Q_PMOS_GDS", "SUD50P06-15", TO252, {"1": "Q101_G", "2": "VIN_FUSED", "3": "12V_RP"},
      hand=True, desc="Reverse-battery P-MOSFET, -60 V, 12 mOhm")
-R("R101", "33k", "12V_RP", "Q101_G", desc="Q101 gate: Vgs = -5 V at 12 V, -16 V at 39 V")
+R("R101", "33k", "12V_RP", "Q101_G", desc="Q101 gate: Vgs = -5 V at 12 V, -14.6 V at 35.5 V")
 R("R102", "47k", "Q101_G", "GND")
+part("Q102", "Transistor_FET:Q_PMOS_GDS", "SUD50P06-15", TO252, {"1": "Q102_G", "2": "12V_SW", "3": "12V_RP"},
+     hand=True, desc="Back-to-back OVP disconnect P-MOSFET (blocks forward flow when latched off)")
+R("R108", "33k", "12V_RP", "Q102_G", desc="Q102 gate: Vgs = -5 V at 12 V, -14.6 V at 35.5 V")
+R("R109", "47k", "Q102_G", "GND")
+R("R110", "4.7k", "12V_RP", "OVP_TRIG", desc="OVP trigger pull-up; 4.7k rejects CJ431 sub-threshold bias")
+C("C108", "1n", "12V_RP", "OVP_TRIG", desc="Hot-plug dV/dt immunity for OVP latch")
+R("R115", "330", "OVP_TRIG", "OVP_K", desc="Wired-OR sense input from 5V_PI / 5V_ESP CJ431 supervisors")
+R("R116", "4.7k", "OVP_TRIG", "Q103_B")
+part("Q103", "Transistor_BJT:Q_PNP_BEC", "MMBT5401", SOT23, {"1": "Q103_B", "2": "12V_RP", "3": "OVP_LATCH"},
+     desc="150 V PNP: drives OVP latch and active dump gates")
+R("R117", "4.7k", "OVP_TRIG", "Q105_B")
+part("Q105", "Transistor_BJT:Q_PNP_BEC", "MMBT5401", SOT23, {"1": "Q105_B", "2": "12V_RP", "3": "Q102_G"},
+     desc="150 V PNP: pulls Q102 gate up to 12V_RP (Vgs = 0) in < 1 us on OVP")
+R("R112", "10k", "OVP_LATCH", "OVP_B_N")
+R("R113", "10k", "OVP_B_N", "GND")
+C("C109", "47p", "OVP_B_N", "GND")
+part("Q104", "Transistor_BJT:Q_NPN_BEC", "MMBT5551", SOT23, {"1": "OVP_B_N", "2": "GND", "3": "Q104_C"},
+     desc="160 V NPN: latches OVP off until ACC power-cycle")
+R("R114", "10k", "OVP_TRIG", "Q104_C", fp=R0805, desc="Latch hold current limit (< 60 mW at 35.5 V TVS clamp)")
+R("R118", "4.7k", "OVP_LATCH", "OVP_DUMP_G",
+  desc="Dump-clamp gate divider (tau ~1 us): 2.1 V @ 12 V, 2.5 V @ 14.4 V, 6.2 V @ 35.5 V; < 85 mW @ 24 V")
+R("R119", "1k", "OVP_DUMP_G", "GND")
 C("C101", "10u/50V", "12V_RP", "GND", fp=C1206)
-part("L101", "Device:L", "6.8uH", MWSA, two("12V_RP", "12V_PROT"), desc="Input pi filter")
+part("L101", "Device:L", "6.8uH", MWSA, two("12V_SW", "12V_PROT"), desc="Input pi filter")
 C("C102", "10u/50V", "12V_PROT", "GND", fp=C1206)
 C("C103", "10u/50V", "12V_PROT", "GND", fp=C1206)
 part("C104", "Device:C_Polarized", "47u/50V", CPE63, two("12V_PROT", "GND"), hand=True,
@@ -202,16 +233,16 @@ D("D201", "SS56C", "SW_PI", "GND", fp=SMC, sym="Device:D_Schottky", desc="Catch 
 part("L201", "Device:L", "6.8uH", MWSA, two("SW_PI", "5V_PI_RAW"))
 for i in range(4):
     C(f"C{206 + i}", "47u/10V", "5V_PI_RAW", "GND", fp=C1206)
-C("C210", "47u/10V", "5V_PI_RAW", "GND", fp=C1206, dnp=True, desc="DNP: spare output capacitor")
-R("R203", "82k", "5V_PI_RAW", "FB_PI", desc="Vout = 0.8 V x (1 + 82k/15k) = 5.17 V")
+C("C210", "47u/10V", "5V_PI_RAW", "GND", fp=C1206, desc="5th 47u output cap (~89 uF biased total)")
+R("R203", "82k", "5V_PI", "FB_PI", desc="Vout = 0.8 V x (1 + 82k/15k) = 5.17 V, tapped post-shunt at 5V_PI to compensate R211 drop")
 R("R204", "15k", "FB_PI", "GND")
-R("R205", "18k", "COMP_PI", "COMPR_PI", desc="Compensation: crossover ~33 kHz")
+R("R205", "18k", "COMP_PI", "COMPR_PI", desc="Compensation: crossover ~21 kHz at ~89 uF biased Cout")
 C("C211", "4.7n", "COMPR_PI", "GND")
 C("C212", "47p", "COMP_PI", "GND")
 R("R206", "220k", "RT_PI", "GND", desc="RT: 441 kHz")
 R("R207", "1M", "12V_PIB", "EN_PI", desc="UVLO: start 8.0 V, stop 4.6 V")
 R("R208", "150k", "EN_PI", "GND")
-C("C213", "10u", "EN_PI", "GND", fp=C0805, desc="Start delay 1.2-1.4 s after ACC: the ESP32 boots first")
+C("C213", "10u", "EN_PI", "GND", fp=C0805, desc="Start delay ~1.0-1.5 s at 12-14.4 V (longer near 8.5 V crank): ESP32 boots first")
 D("D202", "1N4148W", "12V_PIB", "EN_PI", desc="Empties C213 when 12 V drops")
 NFET("Q201", "2N7002", "INH_G", "GND", "EN_PI", desc="PI_INHIBIT: high holds the Pi buck off")
 R("R209", "100", "ESP_IO26", "INH_G")
@@ -225,8 +256,14 @@ part("U202", "TPMS2:INA226", "INA226", MSOP10,
       "9": "INA2_N", "10": "INA2_P"}, desc="5V_PI current / voltage, I2C 0x41")
 C("C215", "100n", "3V3", "GND")
 D("D203", "SMBJ6.0CA", "5V_PI", "GND", fp=SMB, sym="Device:D_TVS",
-  desc="Overvoltage clamp (Preferred): a shorted buck blows F101 instead of the Pi")
-R("R214", "22k", "5V_PI", "PI_PGOOD", desc="Rail-up sense to GPIO15: 3.1 V when 5V_PI is up")
+  desc="Fast nanosecond TVS (Preferred); sustained OVP is latched off < 5 us by U102/Q102/Q202")
+part("U102", "Reference_Voltage:TL431DBZ", "CJ431", SOT23, {"1": "OVP_K", "2": "OVP_PI_REF", "3": "GND"},
+     desc="5V_PI OVP supervisor: trips at 2.495 x (1 + 22k/18k) = 5.54 V")
+R("R217", "22k", "5V_PI", "OVP_PI_REF")
+R("R218", "18k", "OVP_PI_REF", "GND")
+C("C216", "47p", "OVP_PI_REF", "GND")
+NFET("Q202", "AO3400A", "OVP_DUMP_G", "GND", "5V_PI", desc="Active OVP dump FET on 5V_PI (clamps peak < 5.8 V)")
+R("R214", "22k", "5V_PI", "PI_PGOOD", desc="Rail-present sense (~3-4.2 V threshold; read exact 5V_PI health via U202 INA226 0x41)")
 R("R215", "33k", "PI_PGOOD", "GND")
 R("R216", "1k", "5V_PI", "LEDPI_A")
 LED("D204", "green", "GND", "LEDPI_A", desc="5V_PI present")
@@ -252,7 +289,7 @@ D("D301", "SS56C", "SW_ESP", "GND", fp=SMC, sym="Device:D_Schottky")
 part("L301", "Device:L", "6.8uH", MWSA, two("SW_ESP", "5V_ESP_RAW"))
 for i in range(4):
     C(f"C{306 + i}", "47u/10V", "5V_ESP_RAW", "GND", fp=C1206)
-C("C310", "47u/10V", "5V_ESP_RAW", "GND", fp=C1206, dnp=True, desc="DNP: spare output capacitor")
+C("C310", "47u/10V", "5V_ESP_RAW", "GND", fp=C1206, desc="5th 47u output cap (~89 uF biased total)")
 R("R303", "82k", "5V_ESP_RAW", "FB_ESP")
 R("R304", "15k", "FB_ESP", "GND")
 R("R305", "18k", "COMP_ESP", "COMPR_ESP")
@@ -263,7 +300,14 @@ R("R307", "1M", "12V_ESPB", "EN_ESP")
 R("R308", "150k", "EN_ESP", "GND")
 C("C313", "1n", "EN_ESP", "GND")
 R("R309", "0", "5V_ESP_RAW", "5V_ESP", fp=R1206, desc="5V_ESP link; remove to isolate")
-D("D302", "SMBJ6.0CA", "5V_ESP", "GND", fp=SMB, sym="Device:D_TVS")
+D("D302", "SMBJ6.0CA", "5V_ESP", "GND", fp=SMB, sym="Device:D_TVS",
+  desc="Fast nanosecond TVS (Preferred); sustained OVP is latched off < 5 us by U103/Q102/Q302")
+part("U103", "Reference_Voltage:TL431DBZ", "CJ431", SOT23, {"1": "OVP_K", "2": "OVP_ESP_REF", "3": "GND"},
+     desc="5V_ESP OVP supervisor: trips at 2.495 x (1 + 22k/18k) = 5.54 V")
+R("R314", "22k", "5V_ESP", "OVP_ESP_REF")
+R("R315", "18k", "OVP_ESP_REF", "GND")
+C("C318", "47p", "OVP_ESP_REF", "GND")
+NFET("Q302", "AO3400A", "OVP_DUMP_G", "GND", "5V_ESP", desc="Active OVP dump FET on 5V_ESP (clamps peak < 5.8 V)")
 R("R310", "1k", "5V_ESP", "LEDESP_A")
 LED("D303", "yellow", "GND", "LEDESP_A", desc="5V_ESP present")
 D("D304", "SS14", "DEVKIT_VIN", "5V_ESP", fp=SMA, sym="Device:D_Schottky",
@@ -341,9 +385,9 @@ part("J2", "Connector_Generic_MountingPin:Conn_01x04_MountingPin", "GH-4", GH4,
 part("J3", "Connector_Generic_MountingPin:Conn_01x04_MountingPin", "GH-4", GH4,
      {"1": "BLKR_IN", "2": "BLKR_RET", "3": "LEDR_A", "4": "LEDR_K", "MP": "GND"},
      desc="DOOR_R: blinker sense pair (1-2), amber LED (3 +, 4 -)")
-part("J4", "Connector_Generic_MountingPin:Conn_01x04_MountingPin", "GH-4", GH4,
-     {"1": "POD_BTN", "2": "GND", "3": "POD_BUZP", "4": "POD_BUZN", "MP": "GND"},
-     desc="BUZ: 12 V piezo (3 +, 4 -); 1-2 spare button input (IO4)")
+part("J4", "Connector_Generic:Conn_01x04", "XH-4", XH4,
+     {"1": "POD_BTN", "2": "GND", "3": "POD_BUZP", "4": "POD_BUZN"}, hand=True,
+     desc="BUZ (JST-XH 4-pin, keyed distinct from GH-4 doors): 1-2 spare button (IO4), 3-4 12 V piezo")
 for side, n, gpio in (("L", 0, "ESP_IO25"), ("R", 1, "ESP_IO14")):
     b = 601 + 4 * n
     NFET(f"Q{601 + n}", "AO3400A", f"LED{side}_G", "GND", f"LED{side}_K", desc=f"{side} door LED, low side, PWM")
@@ -351,7 +395,7 @@ for side, n, gpio in (("L", 0, "ESP_IO25"), ("R", 1, "ESP_IO14")):
     R(f"R{b + 1}", "100k", f"LED{side}_G", "GND")
     R(f"R{b + 2}", "470", "5V_ESP", f"LED{side}_A", fp=R0805, desc="2 x 470 R in parallel: 13 mA, short-proof")
     R(f"R{b + 3}", "470", "5V_ESP", f"LED{side}_A", fp=R0805)
-NFET("Q603", "2N7002", "BUZ_G", "GND", "POD_BUZN", desc="Piezo, low side (60 V for load dump)")
+NFET("Q603", "HL2310A", "BUZ_G", "GND", "POD_BUZN", desc="Piezo, low side (60 V, 3 A, 1.2 W Preferred: survives F601 1 A PTC trip)")
 R("R609", "100", "ESP_IO13", "BUZ_G")
 R("R610", "100k", "BUZ_G", "GND")
 part("F601", "Device:Polyfuse", "0.5A/60V", F1812, two("12V_BUS", "POD_BUZP"), hand=True,
@@ -404,10 +448,10 @@ part("J9", "Connector_Generic:Conn_02x05_Odd_Even", "EXPANSION", HDR2x5,
 # and the body diodes face the carrier bus: nothing on the Pi side can pull the ESP32's bus low. I2C6 rather than
 # I2C1 keeps the Pi's fixed 1.8 k pull-ups off the bus and leaves GPIO3 (the Pi 4's wake-from-halt pin) alone, so
 # the ESP32's polling can't wake a halted Pi. Remove Q901 / Q902 to take the Pi off the bus for good.
-part("J6", "Connector_Generic_MountingPin:Conn_01x06_MountingPin", "GH-6", GH6,
-     {"1": "GND", "2": "PI_TXD", "3": "PI_RXD", "4": "PI_AUX_C", "5": "PI_SDA", "6": "PI_SCL", "MP": "GND"},
-     desc="PI: to the Pi's GPIO pins 6 (GND), 8 (TXD), 10 (RXD), 12 (GPIO18, I2C enable), 15 (GPIO22, SDA6), "
-          "16 (GPIO23, SCL6)")
+part("J6", "Connector_Generic:Conn_01x06", "XH-6", XH6,
+     {"1": "GND", "2": "PI_TXD", "3": "PI_RXD", "4": "PI_AUX_C", "5": "PI_SDA", "6": "PI_SCL"}, hand=True,
+     desc="PI (JST-XH 6-pin, keyed distinct from GH-6 GPS): to the Pi's GPIO pins 6 (GND), 8 (TXD), 10 (RXD), "
+          "12 (GPIO18, I2C enable), 15 (GPIO22, SDA6), 16 (GPIO23, SCL6)")
 R("R901", "1k", "PI_TXD", "ESP_IO16")
 R("R902", "4.7k", "ESP_IO17", "PI_RXD", desc="Limits back-powering the Pi's GPIO while it is off")
 R("R903", "1k", "PI_AUX_C", "EXP_P2")
