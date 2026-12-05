@@ -4,15 +4,18 @@
 Run with the Python bundled with KiCad (it provides pcbnew):
 
     "%LOCALAPPDATA%\\Programs\\KiCad10\\bin\\python.exe" build_carrier.py [--no-route] [--no-render] [--passes N]
-        [--attempts N] [--reroute] [--route-from FILE.ses]
+        [--attempts N] [--reroute] [--route-from FILE.ses [--eco]]
 
 Inputs: carrier_design.py (circuit, parts, JLCPCB numbers), carrier_layout.py (placement, keep-outs) and
 signature_art.json (the back's silkscreen art, from make_signature_art.py).
 Steps: libraries -> schematic -> ERC -> netlist -> board + placement (soft parts resolved) -> placement checks ->
 GND plane (L2), high-current straps and GND fan-out vias -> Freerouting, then a repair pass on the routed board for
-any connection it left behind (cached: a rebuild with the same placement and nets reuses the route) -> power / GND
+any connection it left behind (cached: a rebuild with the same placement and nets reuses the route; after a small
+netlist change, `--route-from OLD.ses --eco` keeps the old route and re-routes only what the change broke) -> power / GND
 pours, stitching -> DRC with schematic parity -> Gerbers, drill, JLCPCB BOM + CPL (rotations fitted to JLCPCB's
-own footprints), hand-solder list, PDFs, renders.
+own footprints), hand-solder list, PDFs, renders -> the assembly variants (carrier_variants.py: the same board
+with documented blocks left off, each checked against the netlist; their BOM / CPL go to
+03-manufacturing/v2_carrier/variants/ and never replace the default files).
 Requires KiCad 10, Java 21+ and Freerouting 2.x (FREEROUTING_JAR, default
 %LOCALAPPDATA%\\Programs\\freerouting\\freerouting-2.5.0.jar). The first run needs internet access to fetch
 JLCPCB's footprint data for the CPL fit (cached in jlc_footprints.json afterwards).
@@ -1354,9 +1357,238 @@ def _route_fingerprint(board):
     return hashlib.sha256("\n".join(sorted(rows)).encode("utf-8")).hexdigest()
 
 
-def autoroute(board, passes, attempts=4, route_from=None, reroute=False):
+def _drop_stale_tracks(board):
+    """After importing a session made for an earlier netlist: remove the router's tracks and vias that now touch a
+    pad of another net, then whatever that leaves dangling on those nets, by the DRC's definition. That keeps a
+    via with tracks on both layers even if one is a short stub: the end of a trunk the router can join again.
+    Locked copper (straps, fan-out) stays. Returns (items removed, nets affected)."""
+    pads = [(pad, pad.GetBoundingBox()) for fp in board.GetFootprints() for pad in fp.Pads() if pad.GetNetCode() > 0]
+    step = MM(0.05)
+
+    def shorts(t):
+        via = t.Type() == pcbnew.PCB_VIA_T
+        a, b = (t.GetPosition(), t.GetPosition()) if via else (t.GetStart(), t.GetEnd())
+        half = (t.GetWidth(pcbnew.F_Cu) if via else t.GetWidth()) // 2
+        n = max(1, int(math.hypot(b.x - a.x, b.y - a.y) // step))
+        pts = [pcbnew.VECTOR2I(int(a.x + (b.x - a.x) * i / n), int(a.y + (b.y - a.y) * i / n)) for i in range(n + 1)]
+        x0, x1 = min(a.x, b.x) - half, max(a.x, b.x) + half
+        y0, y1 = min(a.y, b.y) - half, max(a.y, b.y) + half
+        for pad, bb in pads:
+            if pad.GetNetCode() == t.GetNetCode() or bb.GetRight() < x0 or bb.GetLeft() > x1 \
+                    or bb.GetBottom() < y0 or bb.GetTop() > y1:
+                continue
+            if not (pad.IsOnLayer(t.GetLayer()) or (via and (pad.IsOnLayer(pcbnew.F_Cu) or pad.IsOnLayer(pcbnew.B_Cu)))):
+                continue
+            if any(pad.HitTest(pt, half) for pt in pts):
+                return True
+        return False
+
+    gone = [t for t in board.GetTracks() if not t.IsLocked() and shorts(t)]
+    nets = {t.GetNetname() for t in gone}
+    for t in gone:
+        board.Remove(t)
+    while True:                                                        # prune what the removals left dangling
+        board.BuildConnectivity()
+        conn = board.GetConnectivity()
+        loose = [t for t in board.GetTracks() if not t.IsLocked() and t.GetNetname() in nets
+                 and conn.TestTrackEndpointDangling(t, True)]
+        if not loose:
+            break
+        for t in loose:
+            board.Remove(t)
+        gone += loose           # pcbnew frees a removed item with its last reference: keep it past the next rebuild
+    return len(gone), sorted(nets)
+
+
+def _net_gaps(board, nets):
+    """Connections still missing on these nets: for each, its groups of connected pads minus one."""
+    board.BuildConnectivity()
+    conn = board.GetConnectivity()
+    gaps = {}
+    for net in nets:
+        pads = [pad for fp in board.GetFootprints() for pad in fp.Pads() if pad.GetNetname() == net]
+        key = lambda pad: (pad.GetParentFootprint().GetReference(), pad.GetNumber(), pad.GetPosition().x,
+                           pad.GetPosition().y)
+        seen, groups = set(), 0
+        for pad in pads:
+            if key(pad) in seen:
+                continue
+            groups += 1
+            seen.add(key(pad))
+            for item in conn.GetConnectedItems(pad, 0):
+                item = item.Cast()
+                if isinstance(item, pcbnew.PAD):
+                    seen.add(key(item))
+        gaps[net] = max(0, groups - 1)
+    return gaps
+
+
+def _ses_children(txt, section):
+    """({name: (start, end)} of a session section's named children, the index of the section's closing bracket):
+    the (net ...) blocks of network_out, the (padstack ...) blocks of library_out."""
+    m = re.search(r"\(" + section + r"\b", txt)
+    if not m:
+        raise RuntimeError(f"session has no {section}")
+    out = {}
+    for a, b in _child_spans(txt, m.start()):
+        name = re.match(r'\(\w+\s+("(?:[^"\\]|\\.)*"|[^\s()]+)', txt[a:b])
+        if name:
+            out[name.group(1).strip('"')] = (a, b)
+    depth, end, quoted = 0, None, False
+    for i in range(m.start(), len(txt)):
+        c = txt[i]
+        if quoted:
+            quoted = c != '"'
+        elif c == '"':
+            quoted = True
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    return out, end
+
+
+def _merge_ses(base, routed, nets):
+    """The base session with the routes of `nets` replaced by those of `routed` (same board, same units).
+    Everything else in `routed` is ignored, so only these nets' copper can differ from the base."""
+    base_nets, _ = _ses_children(base, "network_out")
+    new_nets, _ = _ses_children(routed, "network_out")
+    edits = []                                                         # (start, end, replacement) in base
+    add = []
+    for net in nets:
+        block = routed[slice(*new_nets[net])] if net in new_nets else ""
+        block = re.sub(r"\s*\(type protect\)", "", block)             # router copper, like the rest of the session
+        if net in base_nets:
+            edits.append((*base_nets[net], block))
+        elif block:
+            add.append(block)
+    for a, b, block in sorted(edits, reverse=True):
+        base = base[:a] + block + base[b:]
+    if add:
+        _, end = _ses_children(base, "network_out")
+        base = base[:end] + "".join("\n      " + blk for blk in add) + "\n    " + base[end:]
+    base_pads, end = _ses_children(base, "library_out")                # via padstacks the new routes use
+    new_pads, _ = _ses_children(routed, "library_out")
+    used = set(re.findall(r'\(via\s+("(?:[^"\\]|\\.)*"|[^\s()]+)', "".join(e[2] for e in edits) + "".join(add)))
+    missing = [v.strip('"') for v in used if v.strip('"') not in base_pads]
+    for v in missing:
+        if v not in new_pads:
+            raise RuntimeError(f"eco: the routed session uses via {v} without defining it")
+        base = base[:end] + "\n      " + routed[slice(*new_pads[v])] + "\n    " + base[end:]
+        _, end = _ses_children(base, "library_out")
+    return base
+
+
+def _declare_gnd_pours(txt):
+    """Tell Freerouting about the GND pours that add_gnd_pours lays after routing (both layers, 0.5 mm inside the
+    outline). Without them a run on this board was still busy after 12 minutes with the ~130 GND pads that the
+    pours connect; with them a pass takes one to three minutes."""
+    m = re.search(r"\(boundary\s*\(path pcb 0([^)]*)\)\s*\)", txt)
+    if not m:
+        raise RuntimeError("DSN has no board outline")
+    nums = [float(v) for v in m.group(1).split()]
+    x0, x1, y0, y1 = min(nums[0::2]) + 500, max(nums[0::2]) - 500, min(nums[1::2]) + 500, max(nums[1::2]) - 500
+    planes = "".join(f"\n    (plane GND (polygon {layer} 0  {x0:g} {y0:g}  {x1:g} {y0:g}  {x1:g} {y1:g}  {x0:g} {y1:g}"
+                     f"  {x0:g} {y0:g}))" for layer in LAYERS2)
+    return txt[:m.end()] + planes + txt[m.end():]
+
+
+def _ses_drop_stubs(board, ses, base, nets):
+    """Once these nets are complete: take out of the session what serves no connection any more, a stub that ends
+    inside the via it starts from (the DRC lets those pass) and a via left with tracks on one layer. The session
+    is on the board; it is edited, written and imported again until nothing is left. Returns the session text."""
+    num = lambda v: rf"{v / 100:.0f}(?:\.0+)?"                         # session units: 0.1 um, y up
+    while True:
+        board.BuildConnectivity()
+        conn = board.GetConnectivity()
+        loose = [t for t in board.GetTracks() if not t.IsLocked() and t.GetNetname() in nets
+                 and conn.TestTrackEndpointDangling(t, False)]
+        cut = 0
+        for t in loose:
+            blocks, _ = _ses_children(base, "network_out")
+            a, b = blocks[t.GetNetname()]
+            if t.Type() == pcbnew.PCB_VIA_T:
+                x, y = t.GetPosition()
+                pats = [rf'\(via\s+(?:"[^"]*"|\S+)\s+{num(x)}\s+{num(-y)}\s*\)']
+            else:
+                (x1, y1), (x2, y2) = t.GetStart(), t.GetEnd()
+                ends = (rf"{num(x1)}\s+{num(-y1)}", rf"{num(x2)}\s+{num(-y2)}")
+                pats = [rf"\(wire\s*\(path\s+{re.escape(t.GetLayerName())}\s+\d+\s+{p}\s+{q}\s*\)\s*\)"
+                        for p, q in (ends, ends[::-1])]
+            for pat in pats:
+                m = re.search(pat, base[a:b])
+                if m:                                                  # (a stub inside a longer path stays)
+                    base = base[:a + m.start()] + base[a + m.end():]
+                    cut += 1
+                    break
+        if not cut:
+            return base
+        with open(ses, "w", encoding="utf-8") as fh:
+            fh.write(base)
+        if not pcbnew.ImportSpecctraSES(board, ses):
+            raise RuntimeError("eco: the tidied session does not import")
+        log(f"    eco: removed {cut} leftover stub(s) and via(s)")
+
+
+ECO_PASSES = 4          # Freerouting only rips up its own new routes from the second pass on
+
+
+def _eco_route(board, ses, rounds=2):
+    """A session from an earlier netlist is on the board. Keep every route that still fits; let Freerouting route
+    the nets the change broke on the routed board (KiCad exports the existing wiring as protected) and take only
+    those nets from its result: the rest of the copper is the old session's, to the track. Whatever else
+    Freerouting adds (vias from GND pads to the pours) is discarded. Fails rather than fall back: the old session
+    no longer fits this board. Writes the adapted session to `ses`."""
+    with open(ses, encoding="utf-8") as fh:
+        base = fh.read()
+    removed, nets = _drop_stale_tracks(board)
+    left = sum(_net_gaps(board, nets).values())
+    log(f"    eco: dropped {removed} stale track(s) and via(s) on {', '.join(nets) or 'no nets'}; "
+        f"{left} connection(s) to route")
+    dsn = os.path.join(BUILD, NAME + "_eco.dsn")
+    for rnd in range(1, rounds + 1):
+        if left == 0:
+            break
+        if os.path.exists(dsn):
+            os.remove(dsn)
+        if not pcbnew.ExportSpecctraDSN(board, dsn):
+            raise RuntimeError("DSN export failed")
+        with open(dsn, encoding="utf-8") as fh:
+            txt = _declare_gnd_pours(_restrict_class_layers(fh.read()))
+        with open(dsn, "w", encoding="utf-8") as fh:
+            fh.write(txt)
+        out = os.path.join(BUILD, f"{NAME}_eco{rnd}.ses")
+        if _freeroute(dsn, out, ECO_PASSES) is None:
+            raise RuntimeError("eco: Freerouting produced no session")
+        with open(out, encoding="utf-8") as fh:
+            base = _merge_ses(base, fh.read(), nets)
+        with open(ses, "w", encoding="utf-8") as fh:
+            fh.write(base)
+        if not pcbnew.ImportSpecctraSES(board, ses):
+            raise RuntimeError("eco: the merged session does not import")
+        n = sum(_net_gaps(board, nets).values())
+        log(f"    eco {rnd}: {n} left")
+        if n >= left:
+            raise RuntimeError(f"eco: {n} connection(s) on {', '.join(nets)} cannot be routed around the existing "
+                               "copper; move the parts or re-route (--reroute)")
+        left = n
+    if left:
+        raise RuntimeError(f"eco: {left} connection(s) still unrouted after {rounds} rounds")
+    _ses_drop_stubs(board, ses, base, nets)
+    left = sum(_net_gaps(board, nets).values())
+    again, _ = _drop_stale_tracks(board)
+    if left or again:
+        raise RuntimeError(f"eco: the adapted route leaves {left} connection(s) open and {again} track(s) on "
+                           "pads of other nets")
+
+
+def autoroute(board, passes, attempts=4, route_from=None, reroute=False, eco=False):
     """Freerouting with shuffled retries. The best session is cached against a fingerprint of the board
-    (placement, footprints, nets, straps, rules): a rebuild that only changes values, text or docs reuses it."""
+    (placement, footprints, nets, straps, rules): a rebuild that only changes values, text or docs reuses it.
+    With route_from and eco, a session made before a netlist change is adapted to this board (_eco_route)."""
     os.makedirs(BUILD, exist_ok=True)
     dsn = os.path.join(BUILD, NAME + ".dsn")
     ses = os.path.join(BUILD, NAME + ".ses")
@@ -1373,7 +1605,18 @@ def autoroute(board, passes, attempts=4, route_from=None, reroute=False):
     if os.path.exists(cache_meta):
         with open(cache_meta, encoding="utf-8") as fh:
             meta = json.load(fh)
-    if route_from:
+    if route_from and eco:
+        shutil.copyfile(route_from, ses)
+        if not pcbnew.ImportSpecctraSES(board, ses):
+            raise RuntimeError("SES import failed")
+        open(os.path.join(BUILD, "freerouting.log"), "w").close()
+        _eco_route(board, ses)
+        shutil.copyfile(ses, cache_ses)
+        meta = dict(route_key=digest, result=None, source=os.path.basename(route_from) + " + eco")
+        with open(cache_meta, "w", encoding="utf-8") as fh:
+            json.dump(meta, fh, indent=1)
+        log(f"    adapted {route_from} to this netlist and cached it")
+    elif route_from:
         shutil.copyfile(route_from, cache_ses)
         meta = dict(route_key=digest, result=None, source=os.path.basename(route_from))
         with open(cache_meta, "w", encoding="utf-8") as fh:
@@ -2356,7 +2599,12 @@ def main():
     ap.add_argument("--reroute", action="store_true", help="ignore the cached route and run Freerouting")
     ap.add_argument("--route-from", metavar="SES", help="import this Specctra session instead of routing "
                                                         "(and cache it for this placement)")
+    ap.add_argument("--eco", action="store_true",
+                    help="with --route-from: the session predates a netlist change. Keep its routes that still fit "
+                         "and route only the connections the change broke")
     args = ap.parse_args()
+    if args.eco and not args.route_from:
+        ap.error("--eco needs --route-from")
     import faulthandler
     faulthandler.dump_traceback_later(7200, exit=True)
     for d in (LIBDIR, FPLIB, MODELDIR, BUILD, DOCS, PROD):
@@ -2416,7 +2664,8 @@ def main():
 
     log("[4/9] autorouting (Freerouting)")
     board = pcbnew.LoadBoard(PCB)
-    result = autoroute(board, args.passes, args.attempts, route_from=args.route_from, reroute=args.reroute)
+    result = autoroute(board, args.passes, args.attempts, route_from=args.route_from, reroute=args.reroute,
+                       eco=args.eco)
     n = normalize_vias(board)
     left = _unconnected(board)
     log("  routed: " + ("imported session" if result is None else
@@ -2451,6 +2700,10 @@ def main():
     export_fab(render=not args.no_render)
     board = pcbnew.LoadBoard(PCB)
     rows, issues = write_jlc_files(board)
+    import carrier_variants  # noqa: PLC0415  (plain Python; reads the default files written just above)
+    for s in carrier_variants.write_all(log):
+        log("  !! " + s)
+        issues.append(s)
 
     log("[8/9] report")
     report = dict(generated=TODAY, drc=summary, route=result, cpl_issues=issues, placement_moves=moves,
@@ -2460,7 +2713,7 @@ def main():
     log("[9/9] done: " + json.dumps(summary))
     errors = sum(e for e, _ in summary.values())
     if errors or issues:
-        log(f"!! {errors} DRC error(s), {len(issues)} CPL issue(s): do NOT order yet")
+        log(f"!! {errors} DRC error(s), {len(issues)} CPL / variant issue(s): do NOT order yet")
         sys.exit(2)
 
 

@@ -324,7 +324,7 @@ export function createRfBenchUI() {
             <td>${t.mode === "eg53ma4" ? `${t.psi.toFixed(1)} psi / ${t.temp_f}F` : "—"}</td>
             <td>${t.gain_db.toFixed(0)} dB</td>
             <td title="${esc(t.error)}"><span class="pill ${stCls}" title="${esc(t.error)}">${esc(t.status)}</span></td>
-            <td><span class="pill ${t.rx_matched > 0 ? "pass" : "opt"}">${esc(matchStr)}</span></td>
+            <td><span class="pill ${t.rx_matched > 0 ? "pass" : "info"}">${esc(matchStr)}</span></td>
           </tr>`;
         }).join("")
       : `<tr><td colspan="8" class="muted">No USRP transmissions yet. Configure TX in the inspector and click Transmit Burst.</td></tr>`;

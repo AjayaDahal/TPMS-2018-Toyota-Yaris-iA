@@ -1,8 +1,8 @@
 """TPMS v2 carrier PCB, rev A: circuit, parts and JLCPCB part numbers.
 
-100 x 100 mm, 2 layers. JLCPCB Economic PCBA places every SMD part; you hand-solder the sockets, the screw
-terminals and the fan header (`hand=True`). Every pin is listed explicitly: a net name, or None for an
-intentional no-connect. Reference designators are numbered by block:
+100 x 100 mm, 2 layers. JLCPCB Economic PCBA places the SMD parts; you hand-solder the parts in `HAND`
+(`hand=True`): the sockets, the screw terminals, the XH and fan headers, and 9 SMD parts. Every pin is listed
+explicitly: a net name, or None for an intentional no-connect. Reference designators are numbered by block:
 
     1xx  12 V input, protection, 12 V current monitor     5xx  inputs: blinkers, AUX, button, ACC sense
     2xx  5V_PI buck (Pi + display), Pi power control       6xx  outputs: door LEDs, buzzer, fan
@@ -73,7 +73,7 @@ LCSC = {
     (R0603, "15k"): "C22809", (R0603, "18k"): "C25810", (R0603, "22k"): "C31850", (R0603, "33k"): "C4216",
     (R0603, "47k"): "C25819", (R0603, "82k"): "C23254", (R0603, "100k"): "C25803", (R0603, "150k"): "C22807",
     (R0603, "200k"): "C25811", (R0603, "220k"): "C22961", (R0603, "1M"): "C22935",
-    (R0805, "470"): "C17710", (R0805, "1.2k"): "C17379", (R0805, "10k"): "C17414",
+    (R0805, "470"): "C17710", (R0805, "1.2k"): "C17379", (R0805, "2.2k"): "C17520", (R0805, "10k"): "C17414",
     (R1206, "0"): "C17888", (R2512, "10m"): "C192580",
     (C0603, "100n"): "C14663", (C0603, "1u"): "C15849", (C0603, "10n"): "C57112", (C0603, "4.7n"): "C53987",
     (C0603, "47p"): "C1671", (C0603, "1n"): "C1588", (C0603, "10u"): "C96446",
@@ -103,7 +103,7 @@ MPN = {
     "C7420347": "HL2310A", "C8545": "2N7002", "C3113": "CJ431", "C8326": "MMBT5401", "C2145": "MMBT5551",
     "C2480": "SS14", "C81598": "1N4148W", "C1002": "Sunlord GZ1608D601TF",
 }
-# Hand-soldered parts: 7 THT connectors + 8 SMD parts that LCSC sells retail. Keeping the high-fee / non-Critical SMD
+# Hand-soldered parts: 7 THT connectors + 9 SMD parts that LCSC sells retail. Keeping the high-fee / non-Critical SMD
 # power parts off JLCPCB Economic PCBA keeps the merchandise total under JLCPCB's $59.00 Global Standard Direct Line
 # cutoff (above it, checkout forces UPS Express DDP: ~$91 shipping + duties). The 6.8 uH inductors (C408485) stay on
 # PCBA: JLCPCB stocks them for assembly only and LCSC does not sell them retail, so they could not be bought loose.
@@ -182,9 +182,16 @@ part("Q102", "Transistor_FET:Q_PMOS_GDS", "SUD50P06-15", TO252, {"1": "Q102_G", 
      hand=True, desc="Back-to-back OVP disconnect P-MOSFET (blocks forward flow when latched off)")
 R("R108", "33k", "12V_RP", "Q102_G", desc="Q102 gate: Vgs = -5 V at 12 V, -14.6 V at 35.5 V")
 R("R109", "47k", "Q102_G", "GND")
-R("R110", "4.7k", "12V_RP", "OVP_TRIG", desc="OVP trigger pull-up; 4.7k rejects CJ431 sub-threshold bias")
+# A 431 biases its bandgap core from the cathode well before REF reaches 2.5 V: ~45 uA typ. each at a healthy
+# rail, 0.45 mA typ. / 1 mA max. at the knee (IKA(min), JSCJ datasheet). R110 shunts that past the PNPs' bases:
+# the latch needs 1.4 mA (85 C) to 2.1 mA (-20 C) through R110 to fire, so only a 431 that is really
+# regulating (REF at 2.5 V) can set it. R114 then holds the latch from 7 V up, below the bucks' 8.0 V start
+# threshold, so no battery voltage lets a buck restart with the latch unable to hold (PCB-44).
+R("R110", "330", "12V_RP", "OVP_TRIG",
+  desc="OVP trigger pull-up: shunts both CJ431s' pre-threshold cathode bias (the latch fires at 1.4-2.1 mA)")
 C("C108", "1n", "12V_RP", "OVP_TRIG", desc="Hot-plug dV/dt immunity for OVP latch")
-R("R115", "330", "OVP_TRIG", "OVP_K", desc="Wired-OR sense input from 5V_PI / 5V_ESP CJ431 supervisors")
+R("R115", "1k", "OVP_TRIG", "OVP_K",
+  desc="Wired-OR sense input from the 5V_PI / 5V_ESP CJ431 supervisors: 7-9 mA trip current at 12-14.4 V")
 R("R116", "4.7k", "OVP_TRIG", "Q103_B")
 part("Q103", "Transistor_BJT:Q_PNP_BEC", "MMBT5401", SOT23, {"1": "Q103_B", "2": "12V_RP", "3": "OVP_LATCH"},
      desc="150 V PNP: drives OVP latch and active dump gates")
@@ -196,7 +203,8 @@ R("R113", "10k", "OVP_B_N", "GND")
 C("C109", "47p", "OVP_B_N", "GND")
 part("Q104", "Transistor_BJT:Q_NPN_BEC", "MMBT5551", SOT23, {"1": "OVP_B_N", "2": "GND", "3": "Q104_C"},
      desc="160 V NPN: latches OVP off until ACC power-cycle")
-R("R114", "10k", "OVP_TRIG", "Q104_C", fp=R0805, desc="Latch hold current limit (< 60 mW at 35.5 V TVS clamp)")
+R("R114", "2.2k", "OVP_TRIG", "Q104_C", fp=R0805,
+  desc="Latch hold current: 5-6 mA holds the latch from 7 V up, below the bucks' 8.0 V start (73 mW at 14.4 V)")
 R("R118", "4.7k", "OVP_LATCH", "OVP_DUMP_G",
   desc="Dump-clamp gate divider (tau ~1 us): 2.1 V @ 12 V, 2.5 V @ 14.4 V, 6.2 V @ 35.5 V; < 85 mW @ 24 V")
 R("R119", "1k", "OVP_DUMP_G", "GND")
@@ -257,10 +265,12 @@ part("U202", "TPMS2:INA226", "INA226", MSOP10,
 C("C215", "100n", "3V3", "GND")
 D("D203", "SMBJ6.0CA", "5V_PI", "GND", fp=SMB, sym="Device:D_TVS",
   desc="Fast nanosecond TVS (Preferred); sustained OVP is latched off < 5 us by U102/Q102/Q202")
-part("U102", "Reference_Voltage:TL431DBZ", "CJ431", SOT23, {"1": "OVP_K", "2": "OVP_PI_REF", "3": "GND"},
-     desc="5V_PI OVP supervisor: trips at 2.495 x (1 + 10k/7.5k) + Iref x 10k = 5.84 V (5.71-5.98 V worst case)")
+# JSCJ CJ431 in SOT-23 is 1 REFERENCE, 2 CATHODE, 3 ANODE (datasheet rev. 2.2): KiCad's TL432DBZ symbol, the
+# mirror of TI's TL431DBZ (1 cathode, 2 reference; that pinout is JSCJ's CD431). check_pinmap.py rule R11.
+part("U102", "Reference_Voltage:TL432DBZ", "CJ431", SOT23, {"1": "OVP_PI_REF", "2": "OVP_K", "3": "GND"},
+     desc="5V_PI OVP supervisor: trips at ~2.49 V x (1 + 10k/7.5k) + Iref x 10k = 5.83 V (5.63-6.02 V worst case)")
 R("R217", "10k", "5V_PI", "OVP_PI_REF",
-  desc="OVP divider: worst-case trip 5.71 V clears the 5.31 V worst-case rail + 0.21 V load-release overshoot; "
+  desc="OVP divider: worst-case trip 5.63 V clears the 5.31 V worst-case rail + 0.21 V load-release overshoot; "
        "10k keeps CJ431 Iref (4 uA max) error < 40 mV")
 R("R218", "7.5k", "OVP_PI_REF", "GND")
 C("C216", "47p", "OVP_PI_REF", "GND")
@@ -304,8 +314,8 @@ C("C313", "1n", "EN_ESP", "GND")
 R("R309", "0", "5V_ESP_RAW", "5V_ESP", fp=R1206, desc="5V_ESP link; remove to isolate")
 D("D302", "SMBJ6.0CA", "5V_ESP", "GND", fp=SMB, sym="Device:D_TVS",
   desc="Fast nanosecond TVS (Preferred); sustained OVP is latched off < 5 us by U103/Q102/Q302")
-part("U103", "Reference_Voltage:TL431DBZ", "CJ431", SOT23, {"1": "OVP_K", "2": "OVP_ESP_REF", "3": "GND"},
-     desc="5V_ESP OVP supervisor: trips at 2.495 x (1 + 10k/7.5k) + Iref x 10k = 5.84 V (5.71-5.98 V worst case)")
+part("U103", "Reference_Voltage:TL432DBZ", "CJ431", SOT23, {"1": "OVP_ESP_REF", "2": "OVP_K", "3": "GND"},
+     desc="5V_ESP OVP supervisor: trips at ~2.49 V x (1 + 10k/7.5k) + Iref x 10k = 5.83 V (5.63-6.02 V worst case)")
 R("R314", "10k", "5V_ESP", "OVP_ESP_REF")
 R("R315", "7.5k", "OVP_ESP_REF", "GND")
 C("C318", "47p", "OVP_ESP_REF", "GND")

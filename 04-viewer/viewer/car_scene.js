@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { STLLoader } from "three/addons/STLLoader.js";
+import { cap, ENC_DIR } from "./facts.js";
 
 /**
  * 2018 Toyota Yaris iA (Mazda2 DJ Sedan) 3-D Blueprint, Mounting, Wiring & Live BSM+TPMS Scene.
@@ -8,6 +9,9 @@ import { STLLoader } from "three/addons/STLLoader.js";
  *   X : lateral  (-X = Left / Driver side, +X = Right / Passenger side)
  *   Y : forward  (+Y = Nose / Front bumper, -Y = Trunk / Rear bumper, Y = 0 = mid-wheelbase)
  *   Z : vertical (Z = 0 = road plane, +Z = up)
+ *
+ * The printed parts and every fact about them come from the reports of 01-hardware/enclosure (make_enclosure.py,
+ * make_mounts.py), handed in by app.js: nothing about the enclosure is typed in here.
  *
  * Verified 2018 Toyota Yaris iA (Mazda2 DJ Sedan) OEM dimensions:
  *   Length = 4.360 m | Body Width = 1.695 m | Mirror Span = 1.983 m | Height = 1.485 m
@@ -39,7 +43,8 @@ const DIMS = {
 // side (ISO 17387 uses 0.5-3.0 m; 3.5 m covers a whole lane). Seen from the camera it spans 3.7-80.6 deg outward of
 // straight back; with the car's side in the frame, 83 deg: hence HFOV >= 95 deg aimed ~39 deg outward.
 const ZONE = { yNear: 0.0, yFar: DIMS.Y_TAIL - 3.0, xIn: DIMS.W / 2 + 0.5, xOut: DIMS.W / 2 + 3.5 };
-const CAM = { hfovDeg: 95, yawDeg: 39, pitchDeg: 10, rangeM: 7.5 };
+// The aim and the field of view are set from mounts_report.json when the scene is created
+const CAM = { hfovDeg: 0, yawDeg: 0, pitchDeg: 0, rangeM: 7.5 };
 
 function makeTube(points, radius, color, opacity = 0.95) {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
@@ -140,7 +145,8 @@ function buildSedanBody(bodyGroup) {
     transparent: true,
     opacity: 0.55,
   });
-  bodyGroup.add(new THREE.LineSegments(wireGeo, wireMat));
+  const wire = new THREE.LineSegments(wireGeo, wireMat);
+  bodyGroup.add(wire);
 
   // Floorpan blueprint grid plate
   const floor = new THREE.Mesh(
@@ -150,7 +156,7 @@ function buildSedanBody(bodyGroup) {
   floor.position.set(0, -0.02, 0.22);
   bodyGroup.add(floor);
 
-  return { shellMat, wireMat };
+  return { shellMat, wireMat, shellMesh, wire };
 }
 
 function buildWheelsAndTpms(parent, pickables) {
@@ -292,7 +298,7 @@ function buildCockpit(parent, pickables) {
   }
 }
 
-function buildMirrorsAndCameras(parent, pickables) {
+function buildMirrorsAndCameras(parent, pickables, cp) {
   const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.4 });
   const camBodyMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.5, roughness: 0.25 });
   const coneMatL = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false });
@@ -365,7 +371,7 @@ function buildMirrorsAndCameras(parent, pickables) {
     cam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), axis);
     cam.userData.pickId = `cam_${side}`;
     parent.add(cam);
-    mirrors[side] = { housing, cam };
+    mirrors[side] = { housing, stalk, cam };
 
     pickables.push({
       id: `cam_${side}`,
@@ -374,7 +380,7 @@ function buildMirrorsAndCameras(parent, pickables) {
       category: "Mirror vision (BUY after the bench test)",
       source: "BUY (~$45 each)",
       location: `In a printed pod under the ${side === "L" ? "left" : "right"} mirror's cap, outer half, its lens face at the mirror's rear edge`,
-      mount: `The pod (make_mounts.py) sets the aim: ${CAM.yawDeg}° outward of straight back, ${CAM.pitchDeg}° down; the camera's lip seats on the pod's lens face, a set screw and RTV hold it. Only the lead goes through the cap: one Ø21 mm hole and 2 × Ø3.4 mm from the printed drill guide. Practise on a spare cap. Keep a strip of the car's side in the frame: the Pi uses it to detect a folded or bumped mirror. Check with cones at the zone's four corners.`,
+      mount: `The pod (make_mounts.py) sets the aim: ${CAM.yawDeg}° outward of straight back, ${CAM.pitchDeg}° down; the camera's lip seats on the pod's lens face. Held by: ${cp.set_screw}. Only the lead goes through the cap: ${cp.cap_holes.cable}; ${cp.cap_holes.screws} (${cp.cap_holes.guide}). Practise on a spare cap. Keep a strip of the car's side in the frame: the Pi uses it to detect a folded or bumped mirror. Check with cones at the zone's four corners.`,
       wiring: `Acceptance: MJPEG 720p30 at full sensor width, HFOV ≥ ${CAM.hfovDeg}° measured (≥ 2.18 m of wall at 1 m), Starvis WDR, no IR LEDs, −20…+70 °C (+85 °C preferred), IP67, barrel ≤ 20 mm, ≥ 3.5 m lead, both cameras streaming at once on the Pi 4. Lead: service loop through the hinge → door harness → door boot → kick panel → the Pi's USB 2.0 port (no JST-GH in the data path).`,
     });
 
@@ -410,54 +416,65 @@ function buildMirrorsAndCameras(parent, pickables) {
     }
   }
 
-  return { fovGroup, roiMatL, roiMatR, coneMatL, coneMatR, blinkerMats, mirrors, makeFan };
+  return { fovGroup, roiMatL, roiMatR, coneMatL, coneMatR, blinkerMats, mirrors, makeFan, extraBlinkers };
 }
 
-function buildDisplayAndElectronics(parent, pickables) {
-  // Live 1024x600 UI of the SunFounder TS-7, drawn into a CanvasTexture of the same shape
+function buildDisplayAndElectronics(parent, pickables, enc, mr, F) {
+  // Live UI of the display, drawn into a CanvasTexture of the same shape
   const hudCanvas = document.createElement("canvas");
   hudCanvas.width = 640;
   hudCanvas.height = 375;
   const hudTex = new THREE.CanvasTexture(hudCanvas);
   hudTex.anisotropy = 4;
 
-  // Printed enclosure (01-hardware/enclosure/enclosure_report.json): bezel + plate 205.6 x 129.0 x 19.75 mm in front
-  // of the trim, rear box 112 x 124 x 50.5 mm behind it with the Pi 4 on four posts and the carrier PCB on four more.
-  // Group frame: X right, Y = depth (the screen faces -Y, toward the driver), Z up; origin at the bezel's centre.
-  // The display sits 8 mm toward the driver, so its HDMI and micro-USB plugs fit on its right.
+  // Printed enclosure, sized and placed from enclosure_report.json: bezel + plate in front of the trim, the rear box
+  // behind it with the Pi 4 on four posts and the carrier PCB on four more. These boxes stand in until the real STL
+  // files load (loadPrintedParts).
+  // Group frame: X right, Y = depth (the screen faces -Y, toward the driver), Z up; origin at the bezel's centre,
+  // mid-way through the bezel + plate.
+  const o = enc.overall_mm, b = enc.box_mm, zl = enc.z_levels_mm, fv = enc.front_view_mm, P = enc.parameters;
+  const hw = enc.hardware, pi = enc.raspberry_pi, up = enc.usb_passthrough, bz = enc.buzzer, gate = F.gates.enclosure;
+  const mid = (r, k) => (r[k] + r[k + 1]) / 2;
+  const bx = mid(fv.bezel, 0), bzc = mid(fv.bezel, 2);
+  const yMid = -(zl.lip_front + zl.plate_back) / 2;
+  const depth = (zLevel) => (-zLevel - yMid) * MM;           // a Z level of the report -> this group's Y
+  const [pcx, pcy] = enc.viewer_frame.pcb_center_mm;
   const displayGroup = new THREE.Group();
   const plastic = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.72, metalness: 0.05 });
-  const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.2056, 0.01975, 0.129), plastic);
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(o.width * MM, (zl.lip_front - zl.plate_back) * MM, o.height * MM), plastic);
   bezel.userData.pickId = "rpi_display";
   displayGroup.add(bezel);
 
-  const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.1542, 0.0859), new THREE.MeshBasicMaterial({ map: hudTex }));
+  const act = fv.active;
+  const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry((act[1] - act[0]) * MM, (act[3] - act[2]) * MM), new THREE.MeshBasicMaterial({ map: hudTex }));
   screenPlane.rotation.set(Math.PI / 2, 0, 0); // normal toward -Y (driver), texture top = +Z (up), right = +X
-  screenPlane.position.set(-0.0092, -0.0102, 0.0027);
+  screenPlane.position.set((mid(act, 0) - bx) * MM, depth(zl.lip_front) - 0.0003, (mid(act, 2) - bzc) * MM);
   screenPlane.userData.pickId = "rpi_display";
   displayGroup.add(screenPlane);
 
   const boxMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7, transparent: true, opacity: 0.45, depthWrite: false });
-  const rearBox = new THREE.Mesh(new THREE.BoxGeometry(0.112, 0.0505, 0.124), boxMat);
-  rearBox.position.set(0, 0.03513, -0.0015);
+  const rearBox = new THREE.Mesh(new THREE.BoxGeometry(b.width * MM, b.behind_plate * MM, b.height * MM), boxMat);
+  rearBox.position.set((mid(fv.box, 0) - bx) * MM, depth(zl.plate_back - b.behind_plate / 2), (mid(fv.box, 2) - bzc) * MM);
   rearBox.userData.pickId = "enclosure_box";
   displayGroup.add(rearBox);
 
-  const rpi4 = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.0184, 0.056), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 }));
-  rpi4.position.set(0.008, 0.02407, -0.008);
+  // Raspberry Pi 4: an 85 x 56 mm board (Raspberry Pi's drawing), as tall as the report's tallest part on it
+  const rpi4 = new THREE.Mesh(new THREE.BoxGeometry(0.085, (zl.pi_bottom - zl.pi_tall) * MM, 0.056), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 }));
+  rpi4.position.set(0.008, depth((zl.pi_bottom + zl.pi_tall) / 2), -0.008);
   rpi4.userData.pickId = "rpi4_sbc";
   displayGroup.add(rpi4);
 
   const pcb6 = new THREE.Mesh(
-    new THREE.BoxGeometry(0.100, 0.0016, 0.100),
+    new THREE.BoxGeometry(P.PCB_W * MM, P.PCB_T * MM, P.PCB_W * MM),
     new THREE.MeshStandardMaterial({ color: 0x059669, emissive: 0x047857, emissiveIntensity: 0.35, roughness: 0.35 })
   );
-  pcb6.position.set(0, 0.03958, 0.0045);
+  pcb6.position.set((pcx - bx) * MM, depth((zl.pcb_bottom + zl.pcb_top) / 2), (pcy - bzc) * MM);
   pcb6.userData.pickId = "pcb6_carrier";
   displayGroup.add(pcb6);
 
-  const fan = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.010, 0.030), new THREE.MeshStandardMaterial({ color: 0x111827 }));
-  fan.position.set(0.005, 0.05287, 0.0085);
+  const fanC = enc.pcb_bay_mm.fan.centre;                    // template mm from the board's top-left, parts side up
+  const fan = new THREE.Mesh(new THREE.BoxGeometry(P.FAN * MM, P.FAN_T * MM, P.FAN * MM), new THREE.MeshStandardMaterial({ color: 0x111827 }));
+  fan.position.set((pcx - bx + P.PCB_W / 2 - fanC[0]) * MM, depth(zl.lid_inner + P.FAN_T / 2), (pcy - bzc + P.PCB_W / 2 - fanC[1]) * MM);
   displayGroup.add(fan);
 
   parent.add(displayGroup);
@@ -466,21 +483,21 @@ function buildDisplayAndElectronics(parent, pickables) {
     {
       id: "rpi_display",
       mesh: bezel,
-      title: "Printed enclosure + SunFounder TS-7 7\" display",
+      title: `Printed enclosure + ${enc.display.split(" (")[0]}`,
       category: "Display + enclosure",
-      source: "INVENTORY display (SunFounder TS-7, 1024 × 600 IPS) + printed parts",
+      source: `INVENTORY display (${enc.display}) + printed parts`,
       location: "Option A: in front of the console opening, rear box in the pocket · Option B: dash top on a RAM / AMPS base",
-      mount: "The display hangs by its four ears on bosses in the bezel (M3 × 6 from behind); the lip covers 2 mm of the glass, 0.3 mm clear of it. Normal way up (IPS). 205.6 × 129.0 × 70.3 mm, 21.8 mm proud of the trim, plus the USB wing on its right edge; make_enclosure.py checks every fit. Measure the display first: SunFounder lists 121 mm tall, its photos ~124.4.",
-      wiring: "HDMI flat cable and a split micro-USB lead (5 V from J5, touch data to a Pi USB port) leave the display's right edge, go back through the plate's cable slot and into the box. Inside: the Pi on 4 posts, the carrier PCB behind it, and the 12 V piezo behind the right slots. Air: slots beside the screen → behind the display → lid fan. Cameras plug into the Pi through the box window (90° adapters); harness through the lid grommet; antenna on an SMA bulkhead.",
+      mount: `The display hangs by its four ears on bosses in the bezel: ${hw.display_to_bezel}. The lip covers ${P.LIP_COVER} mm of the glass, ${P.LIP_GAP} mm clear of it. Mounted ${enc.mount}. ${F.overall}, ${enc.proud_of_trim_mm} mm proud of the trim, plus the USB wing on its right edge; make_enclosure.py checks every fit (${gate.passed}/${gate.total} pass). Measure the display first and print the gauge: its board is taken as ${F.board} over the ears (SunFounder lists 121 mm tall).`,
+      wiring: `HDMI flat cable and a split micro-USB lead (5 V from J5, touch data to a Pi USB port) leave the display's right edge. Cable slot: ${enc.display_mount.cable_slot}. Inside: the Pi on 4 posts, the carrier PCB behind it, and the 12 V piezo behind the right slots. Air: slots beside the screen → behind the display → lid fan. The cameras plug into the Pi from outside (90° adapters): ${F.jacks}. Harness through the lid's cable exit (split grommet). Antenna: ${hw.antenna}.`,
     },
     {
       id: "enclosure_box",
       mesh: rearBox,
-      title: "Rear box: Pi 4 + carrier PCB + 30 mm fan",
+      title: `Rear box: Pi 4 + carrier PCB + ${P.FAN} mm fan`,
       category: "Printed enclosure",
-      source: "ASA / ABS print (never PLA) or MJF PA12",
-      location: "Behind the display; in Option A it drops into the console pocket (needs ≥ 56 mm clear depth)",
-      mount: "112 × 124 mm, 50.5 mm deep behind the plate. 2 mm bumps on the plate let the fan's air out round the bezel, so the pocket is never sealed. AMPS 30 × 38 M4 nuts in the bottom wall.",
+      source: `PRINT · ${enc.printing.material}`,
+      location: `Behind the display; in Option A it drops into the console pocket, which needs ${F.pocket}`,
+      mount: `${F.box}. Bumps on the plate hold it off the trim, so the fan's air leaves round the bezel and the pocket is never sealed. Openings: ${F.openings}. ${cap(hw.amps)}. Lid: ${hw.lid_to_box}. ${cap(hw.inserts)}.`,
       wiring: "Thermal test T1 in a sun-soaked car: SoC < 80 °C and get_throttled 0x0, or lower the clock / move the PCB to its own box.",
     },
     {
@@ -489,19 +506,19 @@ function buildDisplayAndElectronics(parent, pickables) {
       title: "Raspberry Pi 4 Model B (vision + UI)",
       category: "Compute (INVENTORY)",
       source: "INVENTORY (2 in the lab; needs ≥ 2 GB)",
-      location: "On 4 posts behind the plate, inside the rear box; ports to the driver's right, HDMI / USB-C edge on top",
-      mount: "Heatsinks; the lid fan pulls air past it. GPIO plugs 90° / low profile (height budget).",
-      wiring: "Bookworm with a read-only root, overlay FS, watchdog. HDMI0 → the TS-7 (1024 × 600 on HDMI-A-1), touch over USB. Two UVC streams, 320 × 320 detector; talks to the ESP32 over its GPIO UART (checksummed $BSM / $ESP / $TPM lines).",
+      location: `On 4 posts behind the plate, inside the rear box; ports to the ${enc.ports_face}, HDMI / USB-C edge on top`,
+      mount: `${hw.pi_to_posts}: ${pi.fitting}. ${cap(F.jacks)}. Micro-SD: a ${F.sdSlot}; ${pi.sd_card}. Heatsinks; the lid fan pulls air past it. The Pi link plugs onto the GPIO header with the 40-pin ribbon's IDC.`,
+      wiring: `Bookworm with a read-only root, overlay FS, watchdog. ${pi.hdmi_port} → the ${enc.display} on HDMI-A-1, touch over USB. Two UVC streams, 320 × 320 detector; talks to the ESP32 over its GPIO UART (checksummed $BSM / $ESP / $TPM lines).`,
     },
     {
       id: "pcb6_carrier",
       mesh: pcb6,
-      title: "100 × 100 mm 2-layer carrier PCB (ESP32 + CC1101 + power)",
+      title: `${P.PCB_W} × ${P.PCB_W} mm 2-layer carrier PCB (ESP32 + CC1101 + power)`,
       category: "Custom PCB, rev A (routed, DRC clean)",
       source: "JLCPCB 2-layer + Economic PCBA",
       location: "Inside the rear box, on 4 posts behind the Pi; parts face the lid",
-      mount: "4 × M3 on 92 × 92 into the housing's posts. Its underside is 3 mm above the Pi's tallest part. The real board with every part: 3. Printed Parts → Dash unit (see-through shell).",
-      wiring: "12 V ACC in (J1): 4 A fuse, SMCJ24CA, SUD50P06 P-FET (reverse battery), π filter → two TPS54560B bucks: 5V_PI 5.17 V / 5 A for the Pi and the display (J5), 5V_ESP 1 A for the DevKit; XC6206 → 3V3. INA226 monitors, blinker optos, LED / piezo / fan drivers. ESP32 pins from pins_v2.h (audited).",
+      mount: `${hw.pcb_to_posts} (${enc.pcb_constraints.outline}). Its underside is ${P.AIR_GAP} mm above the Pi's tallest part. The real board with every part: scene "Printed parts" → Dash unit (X-ray).`,
+      wiring: "12 V ACC in (J1): 4 A fuse, SMCJ22CA, SUD50P06 P-FET (reverse battery), latching over-voltage disconnect, π filter → two TPS54560B bucks: 5V_PI 5.17 V / 5 A for the Pi and the display (J5), 5V_ESP 1 A for the DevKit; XC6206 → 3V3. INA226 monitors, blinker optos, LED / piezo / fan drivers. ESP32 pins from pins_v2.h (audited).",
     }
   );
 
@@ -512,7 +529,7 @@ function buildDisplayAndElectronics(parent, pickables) {
     const sign = side === "L" ? -1 : 1;
     const mat = new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0xf59e0b, emissiveIntensity: 0.0, roughness: 0.2 });
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.016, 16, 16), mat);
-    m.position.set(sign * 0.70, 0.52, 0.97);
+    m.position.set(...mr.led_pods[side === "L" ? "left" : "right"].at_m);
     m.userData.pickId = `door_led_${side}`;
     parent.add(m);
     ledMats[side] = mat;
@@ -522,9 +539,9 @@ function buildDisplayAndElectronics(parent, pickables) {
       mesh: m,
       title: `${side === "L" ? "Left" : "Right"} amber blind-spot LED (inner door sail)`,
       category: "Visual alert",
-      source: "BUY (amber 5 mm + bezel)",
+      source: `BUY (amber ${mr.parameters.LED_D} mm LED)`,
       location: `Inside the ${side === "L" ? "driver's" : "passenger's"} door, at the mirror's base, facing the driver`,
-      mount: "In a small printed pod on the door's inner sail (make_mounts.py), inside the cabin, aimed at the driver's eyes; the LED sits 3 mm deep so no light reaches the side window or the windscreen. VHB + a Ø4 mm wire hole. Not in the A-pillar trim (the Yaris iA has side-curtain airbags behind it) and not on the outside of the mirror (an amber light seen from behind isn't allowed). The wires ride with the camera cable through the door boot.",
+      mount: `In a small printed pod on the door's inner sail (make_mounts.py), inside the cabin, aimed at the driver's eyes; the LED sits ${mr.parameters.LED_RECESS} mm deep so no light reaches the side window or the windscreen. VHB + a Ø4 mm wire hole. Not in the A-pillar trim (the Yaris iA has side-curtain airbags behind it) and not on the outside of the mirror (an amber light seen from behind isn't allowed). The wires ride with the camera cable through the door boot.`,
       wiring: `Low-side MOSFET on ${side === "L" ? "IO25" : "IO14"}. Steady = vehicle in the blind spot; flashing = you are signalling towards it. PWM level from the Pi (night dimming).`,
     });
   }
@@ -537,13 +554,14 @@ function buildDisplayAndElectronics(parent, pickables) {
     new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
   );
   piezoWave.rotation.x = Math.PI / 2;                       // faces the driver (-Y)
-  piezoWave.position.set(0.0874, -0.0111, -0.0166);
+  piezoWave.position.set((fv.buzzer[0] - bx) * MM, depth(zl.lip_front) - 0.0012, (fv.buzzer[1] - bzc) * MM);
   piezoWave.userData.pickId = "dash_piezo";
   displayGroup.add(piezoWave);
 
   // Twin USB wing on the bezel's right edge: both car USB sockets, facing the passenger (stand-in box until the STL loads)
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.0329, 0.0369, 0.0812), plastic);
-  wing.position.set(0.1193, -0.0066, 0.0235);
+  const [wingW, wingH, wingD] = up.wing_mm;
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(wingW * MM, wingD * MM, wingH * MM), plastic);
+  wing.position.set((mid(fv.usb_wing, 0) - bx) * MM, depth(zl.lip_front + up.wing_front_proud_of_bezel_mm - wingD / 2), (mid(fv.usb_wing, 2) - bzc) * MM);
   wing.userData.pickId = "usb_wing";
   displayGroup.add(wing);
 
@@ -553,20 +571,20 @@ function buildDisplayAndElectronics(parent, pickables) {
       mesh: piezoWave,
       title: "12 V active piezo (inside the dash unit)",
       category: "Audio alert",
-      source: "BUY (12 V active piezo, ~23 mm)",
-      location: "Inside the bezel's right cavity, below the display's plugs, firing through the right intake slots",
-      mount: "Three printed fingers on the bezel's skin hold it with its face 2 mm behind the slots (the cabin air still flows); a dab of RTV. No separate pod, no physical button: mute from the touch screen.",
-      wiring: "The carrier's 4-pin buzzer JST-GH: IO13 low-side MOSFET from 12 V (the button pins, IO4, stay unused). Danger: a short triple beep, repeated after 3 s, then quiet after 4 s while the door LED keeps flashing; it re-arms after 2 s clear or a new signal. TPMS: two reminders, then only the screen. Hazards silent; quiet below 8 mph.",
+      source: `BUY (${bz.part})`,
+      location: `Inside the unit: ${bz.where}; it fires through ${bz.fires_through}`,
+      mount: `${cap(hw.piezo)} (the cabin air still flows past it). No separate pod, no physical button: mute from the touch screen.`,
+      wiring: `${bz.wiring} (IO13 low-side MOSFET from 12 V). ${cap(bz.behaviour)}. Danger: a short triple beep, repeated after 3 s; it re-arms after 2 s clear or a new signal. Hazards silent; quiet below 8 mph.`,
     },
     {
       id: "usb_wing",
       mesh: wing,
       title: "Twin USB wing: both car USB sockets, moved to the unit's side",
       category: "Printed part + both v1 USB passthroughs",
-      source: "PRINT (make_enclosure.py: print_usb_wing) + 2× ALTW USB 3.0 panel-mount passthroughs",
-      location: "On the trim against the bezel's right (passenger) edge; both sockets face the passenger (39 mm apart), ending ~41 mm right of the bezel",
-      mount: "3 × M3 × 10 from inside the bezel's right cavity into its top, centre and bottom bosses, VHB on its back to the trim. 2× v1 Ø25.8 × 23.8 mm double-D cuts (measured 25.16 thread / 23.28 flats) lock both sockets against twisting.",
-      wiring: "The lower cable climbs behind the centre screw post inside the wing; both cables enter the bezel through one side opening, cross above the display's plugs and drop through the plate's cable slot into the pocket (car USB port + second USB / flush 12 V charger). Measure the remaining passthrough dimensions before printing (enclosure README).",
+      source: `PRINT (make_enclosure.py: print_usb_wing) + ${up.count}× ALTW USB 3.0 panel-mount passthroughs`,
+      location: `On the trim against the bezel's right (passenger) edge, ${wingW} × ${wingH} mm; the sockets face ${up.faces} and end ${up.socket_reach_right_of_bezel_mm} mm right of the bezel`,
+      mount: `${cap(hw.usb_wing)}. Cuts: ${up.hole}; the flats lock both sockets against twisting. ${cap(hw.usb_passthrough)}.`,
+      wiring: `${cap(up.cable)}. Measure the remaining passthrough dimensions before printing (enclosure README).`,
     }
   );
 
@@ -636,7 +654,7 @@ function buildDisplayAndElectronics(parent, pickables) {
   });
 
   return {
-    displayGroup, hudCanvas, hudTex, ledMats, piezoMat, piezoWave,
+    displayGroup, hudCanvas, hudTex, ledMats, piezoMat, piezoWave, gps, obd, fuseBox,
     prims: { bezel, screenPlane, rearBox, rpi4, pcb6, fan, ledMeshes, wing, plastic },
   };
 }
@@ -668,7 +686,7 @@ function buildHarnesses(parent, pickables) {
   camR.userData.pickId = "harness_cam";
   groups.cameras.add(camL, camR);
 
-  // 12 V ACC feed: one fuse tap -> J1 on the carrier (through the lid grommet)
+  // 12 V ACC feed: one fuse tap -> J1 on the carrier (through the lid's cable exit)
   const pwrMain = makeTube([
     [-0.70, 0.62, 0.48], [-0.56, 0.62, 0.54], [-0.30, 0.58, 0.57], [-0.03, 0.53, 0.61],
   ], 0.011, 0xef4444);
@@ -734,16 +752,16 @@ function buildHarnesses(parent, pickables) {
     {
       id: "harness_cam", mesh: camL, title: "Mirror camera USB leads (~3 / 3.5 m)",
       category: "Wiring harness", source: "The cameras' own leads",
-      location: "Mirror cap → hinge service loop → door harness → door boot → kick panel → under the console → the Pi's USB 2.0 ports (enclosure window)",
+      location: "Mirror cap → hinge service loop → door harness → door boot → kick panel → under the console → the Pi's USB 2.0 jacks in the box wall",
       mount: "Not cut; if a splice is unavoidable: pairs kept twisted, shield continuous. No JST-GH in the USB data path (high-speed USB 2.0). 90° USB-A adapters at the Pi.",
       wiring: "O-ring + neutral-cure RTV at the cap, drip loop, butyl on the door's vapour barrier, ferrite near the Pi. Pass: no USB resets in dmesg over a 30-minute drive.",
     },
     {
       id: "harness_pwr", mesh: pwrMain, title: "12 V ACC feed (one fuse tap, 18 AWG)",
       category: "Power harness", source: "BUY Add-A-Circuit + 18 AWG TXL",
-      location: "Driver's fuse box → under the dash → J1 Micro-Fit on the carrier (lid grommet)",
+      location: "Driver's fuse box → under the dash → J1 screw terminal on the carrier (through the lid's cable exit and its split grommet)",
       mount: "Add-A-Circuit (5 A) on a metered, non-critical ACC fuse + chassis ground stud.",
-      wiring: "On the board: 4 A fuse, SMCJ24CA, SUD50P06 P-FET reverse protection, π filter. No latch, no battery feed: everything is off with the key out.",
+      wiring: "On the board: 4 A fuse, SMCJ22CA, SUD50P06 P-FET reverse protection, latching over-voltage disconnect, π filter. No keep-alive, no battery feed: everything is off with the key out.",
     },
     {
       id: "harness_sig", mesh: sigBlinker, title: "Turn-signal sense (2 × 22 AWG)",
@@ -860,10 +878,9 @@ function buildBlueprintDimensions(parent) {
 
 // The real printed parts (01-hardware/enclosure: make_enclosure.py and make_mounts.py) replace the stand-in boxes
 // once their STL files load; if they don't load, the boxes stay.
-const ENC_DIR = "../../01-hardware/enclosure/";
 const MM = 0.001;
 
-async function loadPrintedParts(parent, pickables, disp, mir) {
+async function loadPrintedParts(parent, pickables, disp, mir, enc, mr, addExplode) {
   const stl = new STLLoader();
   const get = async (url) => {
     const res = await fetch(url, { cache: "no-store" });
@@ -878,8 +895,6 @@ async function loadPrintedParts(parent, pickables, disp, mir) {
   };
   const rot = (r) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().set(
     r[0][0], r[0][1], r[0][2], 0, r[1][0], r[1][1], r[1][2], 0, r[2][0], r[2][1], r[2][2], 0, 0, 0, 0, 1));
-  const [enc, mr] = await Promise.all([(await get(ENC_DIR + "enclosure_report.json")).json(),
-    (await get(ENC_DIR + "mounts_report.json")).json()]);
   const { prims } = disp;
   const plastic = prims.plastic;
 
@@ -915,8 +930,6 @@ async function loadPrintedParts(parent, pickables, disp, mir) {
   disp.displayGroup.add(asm);
   for (const p of [prims.bezel, prims.rearBox, prims.rpi4, prims.pcb6, prims.fan, prims.wing]) p.visible = false;
   prims.screenPlane.position.y = -(yMid * MM) - 0.0002;        // just in front of the glass, behind the bezel's lip
-  const [pzx, pzy] = fv.buzzer;                                // the beep ring: in front of the slots over the piezo
-  disp.piezoWave.position.set((pzx - bx) * MM, (-zl.lip_front - yMid) * MM - 0.0012, (pzy - bz) * MM);
 
   // Mirror camera pods: cap face on the mirror's underside (+ the VHB), outer half, lens face 4 mm behind the glass
   const cp = mr.camera_pod, rp = cp.right_pod_mm;
@@ -938,6 +951,7 @@ async function loadPrintedParts(parent, pickables, disp, mir) {
     camM.userData.pickId = `cam_${side}`;
     g.add(pod, camM);
     parent.add(g);
+    addExplode(g, [s * 0.1, 0, 0.72]);
     cam.visible = false;
     const lw = lens.clone().add(g.position);
     mir.makeFan(side, lw.x, lw.y, lw.z);
@@ -946,10 +960,10 @@ async function loadPrintedParts(parent, pickables, disp, mir) {
       mesh: pod,
       title: `${side === "L" ? "Left" : "Right"} mirror camera pod (printed)`,
       category: "Printed mount (make_mounts.py)",
-      source: "PRINT (ASA / ABS, cap face down, no supports)",
+      source: "PRINT (ASA only, cap face down, no supports)",
       location: `Under the mirror's cap, outer half: ${cp.size_mm.join(" × ")} mm, ${cp.below_cap_mm} mm below the cap`,
-      mount: `${cp.cap_holes.screw}. Cap: ${cp.cap_holes.cable}; ${cp.cap_holes.screws}. Its flat side faces the car.`,
-      wiring: `Aims the camera ${cp.aim_deg.outward_of_straight_back}° outward of straight back, ${cp.aim_deg.down}° down (audit CAM-02). The lead climbs a Ø${mr.parameters.PLUG_PASS_D} mm channel into the mirror, then the hinge, the door and the door boot. See 3. Printed Parts → Mirror cameras.`,
+      mount: `${cp.cap_holes.screw}. Cap: ${cp.cap_holes.cable}; ${cp.cap_holes.screws} (${cp.cap_holes.guide}). Inserts: ${cp.inserts}. Its flat side faces the car.`,
+      wiring: `Aims the camera ${cp.aim_deg.outward_of_straight_back}° outward of straight back, ${cp.aim_deg.down}° down (audit CAM-02). The camera is held by: ${cp.set_screw}. The lead climbs a Ø${mr.parameters.PLUG_PASS_D} mm channel into the mirror, then the hinge, the door and the door boot. See the scene "Printed parts" → Mirror cameras.`,
     });
   }
 
@@ -971,7 +985,9 @@ async function loadPrintedParts(parent, pickables, disp, mir) {
   }
 }
 
-export function createCarBlueprintScene(parentGroup) {
+export function createCarBlueprintScene(parentGroup, { enc, mr, facts }) {
+  const cp = mr.camera_pod;
+  Object.assign(CAM, { hfovDeg: cp.fov_deg.horizontal, yawDeg: cp.aim_deg.outward_of_straight_back, pitchDeg: cp.aim_deg.down });
   const group = new THREE.Group();
   parentGroup.add(group);
 
@@ -982,16 +998,38 @@ export function createCarBlueprintScene(parentGroup) {
   group.add(roadGrid);
 
   const pickables = [];
-  const { shellMat, wireMat } = buildSedanBody(group);
+  const { shellMat, wireMat, shellMesh, wire } = buildSedanBody(group);
   const rfRings = buildWheelsAndTpms(group, pickables);
   buildCockpit(group, pickables);
-  const { fovGroup, roiMatL, roiMatR, coneMatL, coneMatR, blinkerMats, mirrors, makeFan } = buildMirrorsAndCameras(group, pickables);
-  const { displayGroup, hudCanvas, hudTex, ledMats, piezoMat, piezoWave, prims } = buildDisplayAndElectronics(group, pickables);
+  const { fovGroup, roiMatL, roiMatR, coneMatL, coneMatR, blinkerMats, mirrors, makeFan, extraBlinkers } = buildMirrorsAndCameras(group, pickables, cp);
+  const { displayGroup, hudCanvas, hudTex, ledMats, piezoMat, piezoWave, prims, gps, obd, fuseBox } = buildDisplayAndElectronics(group, pickables, enc, mr, facts);
   const harnesses = buildHarnesses(group, pickables);
   const target = buildTargetVehicle(group);
   const dimGroup = buildBlueprintDimensions(group);
-  loadPrintedParts(group, pickables, { displayGroup, ledMats, piezoMat, piezoWave, prims }, { mirrors, makeFan })
-    .catch((err) => console.warn(`car scene: printed parts not loaded, keeping the stand-ins (${err.message})`));
+  for (const o of [roadGrid, fovGroup, dimGroup, target.group]) o.userData.noClip = true;   // a section cut leaves them whole
+
+  // Exploded view: the body shell lifts off with its mirrors and lamps, the wheels move out, and the installed parts
+  // come out the way they go in. Each entry: the object, where it sits, its move in metres at 100 %.
+  const exploded = [];
+  let explodeT = 0;
+  const addExplode = (obj, move) => {
+    exploded.push({ obj, base: obj.position.clone(), move: new THREE.Vector3(...move) });
+    obj.position.addScaledVector(exploded[exploded.length - 1].move, explodeT);
+  };
+  for (const o of [shellMesh, wire]) addExplode(o, [0, 0, 1.0]);
+  for (const side of ["L", "R"]) {
+    const s = side === "L" ? -1 : 1;
+    for (const o of [mirrors[side].housing, mirrors[side].stalk, ...extraBlinkers[side]]) addExplode(o, [0, 0, 1.0]);
+    addExplode(mirrors[side].cam, [s * 0.1, 0, 0.72]);
+  }
+  for (const r of rfRings) addExplode(r.ring.parent, [Math.sign(r.origin.x) * 0.4, 0, 0]);
+  addExplode(gps, [0, 0, 0.25]);
+  addExplode(obd, [0, -0.2, -0.05]);
+  addExplode(fuseBox, [-0.25, 0, 0]);
+
+  // null once the real printed parts are in the scene, else the reason they are not (the stand-in boxes stay)
+  const printedReady = loadPrintedParts(group, pickables, { displayGroup, ledMats, piezoMat, piezoWave, prims }, { mirrors, makeFan }, enc, mr, addExplode)
+    .then(() => null, (err) => err);
 
   // Simulator state
   const sim = {
@@ -1003,7 +1041,8 @@ export function createCarBlueprintScene(parentGroup) {
     autoDrive: true,
     speedMph: 62,
     showFov: true,
-    xrayBody: true,
+    xrayBody: true,              // see-through body shell (the blueprint look)
+    xray: false,                 // X-ray: the cockpit, the seats and the wheels fade too
     audioOn: false,
     nightMode: false,
   };
@@ -1046,6 +1085,8 @@ export function createCarBlueprintScene(parentGroup) {
       displayGroup.position.set(-0.22, 0.59, 1.045);
       displayGroup.rotation.set(-0.14, 0, 0.16);
     }
+    // exploded: the unit comes out of its place toward the driver, along the screen's normal
+    displayGroup.position.add(new THREE.Vector3(0, -0.22 * explodeT, 0).applyEuler(displayGroup.rotation));
   }
   applyMountPosition();
 
@@ -1338,10 +1379,45 @@ export function createCarBlueprintScene(parentGroup) {
 
   function groupsVisible(g) { return g.visible; }
 
+  // What is car and not kit (cockpit, seats, wheels, mirrors, floor): X-ray fades it so the harness and the
+  // electronics behind it show
+  const furniture = new Map();
+  const kit = new Set([roadGrid, fovGroup, dimGroup, target.group, displayGroup, ...Object.values(harnesses)]);
+  const keep = new Set([shellMat, blinkerMats.L, blinkerMats.R]);
+  (function walk(o) {
+    if (kit.has(o) || o.userData.pickId) return;
+    const m = o.material;
+    if (o.isMesh && m.isMeshStandardMaterial && !keep.has(m) && !furniture.has(m)) {
+      furniture.set(m, { opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite });
+    }
+    o.children.forEach(walk);
+  })(group);
+
+  function applyLook() {
+    shellMat.opacity = sim.xray ? 0.06 : (sim.xrayBody ? 0.15 : 0.58);
+    wireMat.opacity = sim.xray ? 0.3 : (sim.xrayBody ? 0.55 : 0.35);
+    for (const [m, was] of furniture) {
+      m.transparent = sim.xray || was.transparent;
+      m.opacity = sim.xray ? Math.min(was.opacity, 0.14) : was.opacity;
+      m.depthWrite = sim.xray ? false : was.depthWrite;
+      m.needsUpdate = true;
+    }
+  }
+
   function setShellXray(on) {
     sim.xrayBody = on;
-    shellMat.opacity = on ? 0.15 : 0.58;
-    wireMat.opacity = on ? 0.55 : 0.35;
+    applyLook();
+  }
+
+  function setXray(on) {
+    sim.xray = on;
+    applyLook();
+  }
+
+  function setExplode(t) {
+    explodeT = t;
+    for (const e of exploded) e.obj.position.copy(e.base).addScaledVector(e.move, t);
+    applyMountPosition();
   }
 
   function setFovVisible(on) {
@@ -1374,6 +1450,10 @@ export function createCarBlueprintScene(parentGroup) {
     pickables,
     update,
     setShellXray,
+    setXray,
+    setExplode,
+    printedReady,
+    liveMaterials: [ledMats.L, ledMats.R, piezoMat, piezoWave.material],
     setFovVisible,
     setDimsVisible,
     setHarnessVisible,

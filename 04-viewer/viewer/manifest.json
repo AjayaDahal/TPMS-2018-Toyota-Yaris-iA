@@ -1236,7 +1236,7 @@
     "power": "12 V ACC \u2192 PTC 0.75A + SS34 + SMAJ22CA TVS \u2192 TRACO TSR 1-2450 (5V) \u2192 AMS1117-3.3 (3.3V)",
     "sensors": "4\u00d7 GM / Schrader EG53MA4 315 MHz wheel sensors",
     "usb_holes": "2\u00d7 \u00d825.8 mm panel-mount USB 3.0 passthrough cutouts",
-    "status": "READY TO ORDER (JLCPCB Gerbers + 1:1 car fit verified)"
+    "status": "READY TO ORDER AFTER ONE FIX (the regulator's heatsink pour, audit V1-01); 1:1 car fit verified"
   },
   "firmware": {
     "framework": "PlatformIO (ESP32 Arduino / bringup)",

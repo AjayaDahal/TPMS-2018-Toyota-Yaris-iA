@@ -14,7 +14,7 @@
     "overhang_rear_mm": 925,
     "ground_clearance_mm": 140,
     "tire_size": "185/60R16 (OD 628 mm)",
-    "console_pocket_mm": "191 top × 123 bottom × 129 high (v1 paper fit); depth not measured: the enclosure needs ≥ 56 mm",
+    "console_pocket_mm": "191 top × 123 bottom × 129 high (v1 paper fit); depth not measured: the enclosure needs ≥ 63 mm",
     "display_7in_mm": "SunFounder TS-7: board 165.3 × ~124.4 over its ears (SunFounder lists 121.0: measure) × 7.75; glass 164.9 × 100; active 154.21 × 85.92, 1024 × 600 IPS, 250 cd/m², 170°",
     "display_mount_holes_mm": "4× M3 ear holes ~157.3 × 114.4 (from photos: measure) · Pi 4 on its own posts in the box (M2.5, 58 × 49)",
     "carrier_pcb_mm": "100 × 100 × 1.6, 2 layers (JLCPCB: 1 oz copper both sides, lead-free HASL, tented vias) · 4× M3 on 92 × 92 (enclosure posts)",
@@ -24,7 +24,7 @@
     "console_float": {
       "id": "console_float",
       "name": "Option A: console pocket (recommended)",
-      "summary": "The printed enclosure sits in front of the console opening. Its 205.6 × 129 mm bezel spans the opening's full height (its top edge stays under the HVAC panel) and overhangs the 191 / 123 mm sides. The 112 × 124 × 50.5 mm rear box with the Pi 4 and the carrier PCB drops into the pocket: it needs ≥ 56 mm of clear depth, and the car's USB / 12 V strip is behind it (measure with the foam mock-up). The screen sits 8 mm toward the driver and the frame stands ~22 mm proud of the trim: check the shifter in P. Air: slots beside the screen → behind the display → lid fan → 2 mm gap round the plate.",
+      "summary": "The printed enclosure sits in front of the console opening. Its 205.6 × 129 mm bezel spans the opening's full height (its top edge stays under the HVAC panel) and overhangs the 191 / 123 mm sides. The 112 × 124 × 50.5 mm rear box with the Pi 4 and the carrier PCB drops into the pocket: it needs ≥ 63 mm of clear depth (10 mm of it behind the lid, for the harness and the fan's air), and the car's USB / 12 V strip is behind it (measure with the foam mock-up). The screen sits 8 mm toward the driver and the frame stands ~22 mm proud of the trim: check the shifter in P. Air: slots beside the screen → behind the display → lid fan → 2 mm gap round the plate.",
       "ergonomics": "Low and shaded (cooler); you glance down. The amber LEDs at the mirrors and the unit's beep do the alerting.",
       "display_cable": "HDMI flat cable from the TS-7's right edge through the plate to the Pi's HDMI0; touch and 5 V on one split micro-USB lead (5 V from J5, data to a Pi USB port)"
     },
@@ -143,7 +143,7 @@
       "id": "cam_l",
       "layer": "cameras",
       "name": "Left mirror camera (USB UVC)",
-      "route": "Lower mirror cap, aimed ~39° outward of straight back and ~10° down on a printed wedge (a strip of the car's side at the picture's inner edge) → service loop through the mirror hinge → door harness → factory door boot (silicone grease) → kick panel → under the console trim → the Pi's USB 2.0 port through the enclosure's window (90° adapter)",
+      "route": "Lower mirror cap, aimed ~39° outward of straight back and ~10° down on a printed wedge (a strip of the car's side at the picture's inner edge) → service loop through the mirror hinge → door harness → factory door boot (silicone grease) → kick panel → under the console trim → a USB 2.0 jack of the Pi, which stands in the box's wall (90° adapter); the lead under the lid's P-clip",
       "cable": "The camera's own USB 2.0 lead (~3 m), not cut; or spliced with the pairs twisted and the shield continuous. No JST-GH in the data path",
       "protection": "O-ring + neutral-cure RTV at the cap, drip loop, butyl on the door's vapour barrier, ferrite at the Pi; drill clear of the mirror's LED turn-signal repeater and its wires"
     },
@@ -175,7 +175,7 @@
       "id": "disp_video",
       "layer": "signals",
       "name": "Display: HDMI flat cable + split micro-USB lead (enclosure and pocket)",
-      "route": "TS-7 right edge: straight HDMI-A FPC adapter + 90° micro-USB plug → up the bezel's right cavity → the plate's cable slot → the pocket beside the box → the slot above the USB window → flat cable to a straight micro-HDMI adapter in the Pi's HDMI0. The micro-USB lead splits: 5 V + GND → J5 pair 2; D+ / D− + GND → 90° USB-A plug in a blue USB 3.0 port through the window",
+      "route": "TS-7 right edge: straight HDMI-A FPC adapter + 90° micro-USB plug → up the bezel's right cavity → the plate's cable slot → the pocket beside the box → the 16 × 5 mm slot above the Pi's USB jacks → flat cable to a straight micro-HDMI adapter in the Pi's HDMI0. The micro-USB lead splits: 5 V + GND → J5 pair 2; D+ / D− + GND → 90° USB-A plug in a blue USB 3.0 jack, from outside the box",
       "cable": "20 cm HDMI flat cable (FPC kit); 4-wire micro-USB lead ~30 cm",
       "protection": "Red (VBUS) wire cut on the Pi's leg, so the two 5 V sources never meet; strain relief at both plugs; the flat cable kept away from the antenna lead (bench test B6)"
     },
@@ -215,7 +215,7 @@
       "id": "usb_pass",
       "layer": "power",
       "name": "2× Car USB passthroughs (from v1) in the twin USB wing",
-      "route": "Both sockets stacked in the printed twin wing on the bezel's right edge (39 mm pitch), facing the passenger → lower cable climbs behind the centre screw post inside the wing; both enter the bezel through one side opening → cross above the display's plugs → drop through the plate's cable slot → car USB ports / flush 12 V charger in the pocket",
+      "route": "Both sockets stacked in the printed twin wing on the bezel's right edge (39 mm pitch), facing the passenger → lower cable climbs behind the centre screw post inside the wing; both are laid into one notch in the bezel's side wall → cross above the display's plugs → drop through the plate's cable slot → car USB ports / flush 12 V charger in the pocket",
       "cable": "Both passthrough cables (Ø ~5.5 mm each, measure them)",
       "protection": "None needed: they only extend the car's own ports. Plug both into the pocket ports before the unit goes home"
     },
@@ -239,8 +239,8 @@
       "id": "tpms_rf",
       "layer": "rf",
       "name": "315 MHz TPMS (4 × EG53MA4 → CC1101)",
-      "route": "CC1101's own SMA → 10 cm RG316 → SMA bulkhead in the enclosure wall → 30 cm RG316 → 315 MHz whip clear of the Pi, the display and the camera cables",
-      "cable": "RG316 with SMA",
+      "route": "CC1101's own SMA jack → the lead's right-angle SMA plug → RG316 straight out through the notch in the enclosure wall (a cable tie on each side of it) → 30 cm or more → 315 MHz whip clear of the Pi, the display and the camera cables",
+      "cable": "RG316, ≥ 30 cm: right-angle SMA male at the module, SMA female at the whip (no bulkhead, no pigtail)",
       "protection": "315 MHz-tuned CC1101 module; noise floor checked with everything on and off (bench test B6)"
     },
     {
@@ -376,7 +376,7 @@
       "qty": 1,
       "inv_stock": 1,
       "cost_usd": 0,
-      "notes": "Lid fan, blowing out. Measure its thickness and hole spacing."
+      "notes": "Lid fan, blowing out. Measure its thickness and hole spacing. Its four screws go in from inside the lid (M3 × 16 button head for a 10 mm fan, nuts outside): from outside they would reach the carrier's inductor L201."
     },
     {
       "item": "2× USB 3.0 panel-mount passthrough cables (ALTW, from v1)",
@@ -457,7 +457,7 @@
       "qty": 2,
       "inv_stock": 0,
       "cost_usd": 52,
-      "notes": "JLCPCB Economic PCBA under-$59 hybrid (195 placements, 57 BOM lines: 46 basic + 5 preferred ($0 fee) + 6 extended lines — TPS54560B bucks, 6.8 µH inductors, INA226 monitors, TCA9534, JST-GH). Keeping 9 SMD parts (8 chunky power parts incl. Q102 + the TMP75) off PCBA keeps JLCPCB merchandise at ~$55 instead of > $76 (< $59.00), unlocking Global Standard Direct Line (~$5–$10 shipping instead of $91 in forced UPS Express DDP shipping + duties). Files in 03-manufacturing/v2_carrier"
+      "notes": "JLCPCB Economic PCBA under-$59 hybrid (195 placements, 58 BOM lines: 47 basic + 5 preferred ($0 fee) + 6 extended lines — TPS54560B bucks, 6.8 µH inductors, INA226 monitors, TCA9534, JST-GH). Keeping 9 SMD parts (8 chunky power parts incl. Q102 + the TMP75) off PCBA keeps JLCPCB merchandise at ~$55 instead of > $76 (< $59.00), unlocking Global Standard Direct Line (~$5–$10 shipping instead of $91 in forced UPS Express DDP shipping + duties). Files in 03-manufacturing/v2_carrier"
     },
     {
       "item": "Carrier hand-solder SMD parts (LCSC, exact parts)",
@@ -484,7 +484,7 @@
       "qty": 1,
       "inv_stock": 0,
       "cost_usd": 3,
-      "notes": "Goes inside the dash unit, on three fingers behind the bezel's right slots. Measure it for BUZ_D / BUZ_H; ≥ 85 dB at 10 cm."
+      "notes": "Goes inside the dash unit, on three fingers behind the bezel's right slots: a plain round can, no mounting ears (or cut them off). Measure it for BUZ_D / BUZ_H; ≥ 85 dB at 10 cm."
     },
     {
       "item": "2 × amber 5 mm LEDs + bezels",
@@ -529,16 +529,16 @@
       "qty": 1,
       "inv_stock": 0,
       "cost_usd": 13,
-      "notes": "Keep the Pi's plugs inside the enclosure's height budget and the pocket."
+      "notes": "Keep the Pi's plugs inside the enclosure's height budget and the pocket. The USB-C plug's moulding must be no wider than 12 mm: it sits 14.8 mm from the micro-HDMI adapter (17.3 mm wide)."
     },
     {
-      "item": "RG316 SMA pigtail + SMA bulkhead + 30 cm extension + 315 MHz whip",
+      "item": "RG316 antenna lead (≥ 30 cm, right-angle SMA male to SMA female) + 315 MHz whip",
       "category": "TPMS RF",
       "source": "BUY",
       "qty": 1,
       "inv_stock": 0,
       "cost_usd": 12,
-      "notes": "Antenna out of the enclosure, away from the Pi."
+      "notes": "Antenna out of the enclosure, away from the Pi. The right-angle plug goes on the CC1101 module and the lead leaves through a notch in the box wall: a bulkhead with a pigtail did not fit (audit ENC-36). Measure the plug (ANT_PLUG) before printing the housing."
     },
     {
       "item": "ASA filament 1 kg (or MJF PA12 parts from JLC3DP)",
@@ -547,16 +547,25 @@
       "qty": 1,
       "inv_stock": 0,
       "cost_usd": 25,
-      "notes": "Never PLA. The parts are ~225 cm³ solid."
+      "notes": "Never PLA; print on the enclosed Kobra S1. Solid volumes: the enclosure ~242 cm³, the camera and LED pods ~63, the display gauge 16."
     },
     {
-      "item": "Split grommet, VHB tape, ferrites, butyl tape, neutral-cure RTV",
+      "item": "M3 × 5.7 heat-set inserts (23 needed; sold by the 50 or 100) + 2 × 6 mm nylon P-clips",
+      "category": "Enclosure",
+      "source": "BUY",
+      "qty": 1,
+      "inv_stock": 0,
+      "cost_usd": 15,
+      "notes": "Inserts (Ø4.6 outside, e.g. CNC Kitchen or ruthex RX-M3x5.7) in every M3 joint that is loaded or reopened: 17 in the unit, 6 in the camera pods. The P-clips go under the two port-side lid screws: strain relief for the camera leads and the harness. The price is an estimate."
+    },
+    {
+      "item": "Split grommet, VHB tape + its adhesion promoter, ferrites, butyl tape, neutral-cure RTV",
       "category": "Install",
       "source": "BUY",
       "qty": 1,
       "inv_stock": 0,
-      "cost_usd": 18,
-      "notes": "Cable exit, camera and LED pods (VHB), EMI, door vapour barrier, camera seal."
+      "cost_usd": 26,
+      "notes": "Cable exit, camera and LED pods and the USB wing (VHB; the promoter if the trim's mark reads PP or TPO), EMI, door vapour barrier, camera seal."
     },
     {
       "item": "High-endurance microSD 32 GB",
@@ -652,7 +661,7 @@
     },
     {
       "id": "col_fast",
-      "text": "M3 screws 6 / 10 / 12 / 16 mm, M3 nuts, M4 nuts + M4 × 10 (VIGRUE, Zuorery, Fgruh kits)",
+      "text": "M3 screws 6 / 8 / 10 / 12 mm, 4 × M3 × 16 button head (fan), 2 × M3 × 8 set screws (camera pods), M3 nuts and washers, M2.5 × 6, M4 nuts + M4 × 10 (VIGRUE, Zuorery, Fgruh kits)",
       "where": "Fastener organizers"
     },
     {
@@ -675,16 +684,16 @@
     {
       "id": "buy_cams",
       "text": "2 USB UVC mirror cameras meeting the acceptance criteria (only after the bench frame-rate test V1)",
-      "cost": "~$52"
+      "cost": "~$90"
     },
     {
       "id": "buy_rf",
-      "text": "315 MHz CC1101 module + RG316 SMA pigtail + SMA bulkhead + 30 cm extension + 315 MHz whip",
+      "text": "315 MHz CC1101 module + RG316 antenna lead (≥ 30 cm, right-angle SMA male to SMA female; no bulkhead pigtail) + 315 MHz whip",
       "cost": "~$15"
     },
     {
       "id": "buy_pwr",
-      "text": "Carrier assembly at JLCPCB (Economic PCBA, 2 of 5 boards): under-$59 hybrid — 195 placements, 57 BOM lines (6 extended + 5 preferred + 46 basic); keeps merchandise < $59.00 so Global Standard Direct Line unlocks (saving ~$80–$90 over forced UPS Express DDP)",
+      "text": "Carrier assembly at JLCPCB (Economic PCBA, 2 of 5 boards): under-$59 hybrid — 195 placements, 58 BOM lines (6 extended + 5 preferred + 47 basic); keeps merchandise < $59.00 so Global Standard Direct Line unlocks (saving ~$80–$90 over forced UPS Express DDP)",
       "cost": "~$55 (setup, stencil, 6 extended fees, parts; ~$47–52 w/ coupon; the $2 boards are their own line)"
     },
     {
@@ -699,8 +708,8 @@
     },
     {
       "id": "buy_encl",
-      "text": "ASA filament (or MJF PA12 parts), split grommet, VHB, 90° USB-C pigtail, 3 × 90° USB-A adapters, HDMI FPC kit (straight HDMI-A + straight micro-HDMI + 20 cm flat cable), 90° micro-USB leads (left + right angle)",
-      "cost": "~$64"
+      "text": "ASA filament (or MJF PA12 parts), 23 × M3 × 5.7 heat-set inserts, 2 × 6 mm nylon P-clips, split grommet, VHB and its adhesion promoter, 90° USB-C pigtail (plug ≤ 12 mm wide), 3 × 90° USB-A adapters, HDMI FPC kit (straight HDMI-A + straight micro-HDMI + 20 cm flat cable), 90° micro-USB leads (left + right angle)",
+      "cost": "~$87"
     },
     {
       "id": "buy_inst",
@@ -741,17 +750,17 @@
     },
     {
       "id": "ms_piezo_usb",
-      "text": "The piezo's diameter / height (BUZ_D / BUZ_H); the ALTW USB passthroughs (thread 25.16 and flats 23.28 already measured): collar / flange Ø and thickness, front body Ø and projection, rear length up to the cable, nut across corners and thickness, cable Ø, plug size (PASS_*); the flat trim right of the console opening for the twin USB wing (TRIM_RIGHT, ≥ 33 × 82 mm)",
+      "text": "The piezo's diameter / height (BUZ_D / BUZ_H; no mounting ears); the Pi's USB-C plug and micro-HDMI adapter (PI_USBC_PLUG, PI_HDMI_PLUG: 14.8 mm between the two ports); the antenna lead's right-angle SMA plug on the CC1101 module (ANT_PLUG, ANT_NUT_ON, ANT_JACK_H); the ALTW USB passthroughs (thread 25.16 and flats 23.28 already measured): collar / flange Ø and thickness, front body Ø and projection, rear length up to the cable, nut across corners and thickness, cable Ø, plug size (PASS_*); the flat trim right of the console opening for the twin USB wing (TRIM_RIGHT, ≥ 33 × 82 mm)",
       "where": "Caliper, car"
     },
     {
       "id": "ms_fan",
-      "text": "Fan thickness and hole spacing (default 30 × 30 × 10, 24 mm)",
+      "text": "Fan thickness and hole spacing (default 30 × 30 × 10, 24 mm; FAN_T sets the screw length)",
       "where": "Caliper"
     },
     {
       "id": "ms_pocket",
-      "text": "Console pocket: clear depth where the box goes (≥ 56 mm), width at the box, position of the car's USB / 12 V strip",
+      "text": "Console pocket: clear depth where the box goes (≥ 63 mm), width at the box, position of the car's USB / 12 V strip",
       "where": "Car, foam mock-up"
     },
     {
@@ -833,7 +842,7 @@
     },
     {
       "id": "t2",
-      "text": "Host tests and audits: test_logic (166 checks), check_pinmap.py (+ --selftest), make_enclosure.py (63 checks), make_mounts.py (28 checks), sync_plan.py --check; run_checks.py re-runs them all",
+      "text": "Host tests and audits: test_logic (166 checks), check_pinmap.py (+ --selftest), make_enclosure.py (92 checks), make_mounts.py (29 checks), sync_plan.py --check; run_checks.py re-runs them all",
       "where": "Pass: all green"
     }
   ],
@@ -865,7 +874,7 @@
     },
     {
       "id": "tl_print",
-      "text": "Printer that does ASA / ABS (enclosed), or order MJF PA12",
+      "text": "Your enclosed Kobra S1 for ASA / ABS (or order MJF PA12); an M3 heat-set insert tip for the soldering iron",
       "where": "Enclosure"
     },
     {
@@ -903,17 +912,17 @@
     {
       "id": "st_05",
       "phase": "Phase 2 · Enclosure",
-      "text": "Print the fit template; tape a 112 × 124 × 51 mm foam block behind the bezel outline; check the pocket depth, the shifter in P and the HVAC knobs in the car (G5)."
+      "text": "Print the fit template; tape a 112 × 124 × 63 mm foam block behind the bezel outline; check the pocket depth, the shifter in P and the HVAC knobs in the car (G5)."
     },
     {
       "id": "st_06",
       "phase": "Phase 2 · Enclosure",
-      "text": "Measure the TS-7 (fit template page 1) and the plugs; regenerate (make_enclosure.py, 63 checks) and the template; print the bezel and hang the display in it, then the housing, lid and USB wing in ASA (G6)."
+      "text": "Measure the TS-7 (fit template page 1) and the plugs; regenerate (make_enclosure.py, 92 checks) and the template; print the display gauge (print_ts7_gauge.stl) and seat it on the display, set the slicer's shrinkage from it, then print the bezel and hang the display in it, then the housing, lid and USB wing, all in ASA on the Kobra S1; set the heat-set inserts (G6)."
     },
     {
       "id": "st_07",
       "phase": "Phase 3 · Carrier PCB",
-      "text": "Print the carrier's 1:1 assembly drawing and set the sockets and terminals on it; measure your DevKit's row spacing; then order at JLCPCB: 2 layers, 1.6 mm, 1 oz, lead-free HASL, tented vias, Economic PCBA on 2 of 5 (195 placements, 57 BOM lines — merchandise < $59.00 so Global Standard Direct Line unlocks); the quote must read 100 × 100 mm (G7, G8; carrier README)."
+      "text": "Print the carrier's 1:1 assembly drawing and set the sockets and terminals on it; measure your DevKit's row spacing; then order at JLCPCB: 2 layers, 1.6 mm, 1 oz, lead-free HASL, tented vias, Economic PCBA on 2 of 5 (195 placements, 58 BOM lines — merchandise < $59.00 so Global Standard Direct Line unlocks); the quote must read 100 × 100 mm (G7, G8; carrier README)."
     },
     {
       "id": "st_08",
@@ -953,7 +962,7 @@
     {
       "id": "st_13",
       "phase": "Phase 6 · Car install",
-      "text": "Enclosure into the pocket (or onto the RAM base): both USB passthrough cables into the pocket USB ports / 12 V charger first, 90° USB adapters, harness through the grommet, antenna lead out; VHB on the twin USB wing's back edges so it lands flat on the trim; never seal the gap round the plate."
+      "text": "Enclosure into the pocket (or onto the RAM base): both USB passthrough cables into the pocket USB ports / 12 V charger first, 90° USB adapters, harness through the grommet, the antenna lead out of its notch and away from the Pi; VHB on the twin USB wing's back edges so it lands flat on the trim; the box held by its bracket or strap (M4), never by the tape; never seal the gap round the plate."
     },
     {
       "id": "st_14",
@@ -1188,8 +1197,8 @@
       "category": "Corrections to the earlier plan",
       "likelihood": "Caught",
       "title": "\"The Pi's USB end can face either side\"",
-      "cause": "Its ports must line up with the box's USB window, and its HDMI / USB-C edge must face free space for the 90° plugs",
-      "fix": "The Pi sits on 4 M2.5 posts in the housing: ports to the driver's right (+X), HDMI / USB-C edge on top, GPIO header at the bottom. The window, the cable slot and the fit checks are built for that",
+      "cause": "Its jacks must line up with their three openings in the box's wall, and its HDMI / USB-C edge must face free space for the 90° plugs",
+      "fix": "The Pi sits on 4 M2.5 posts in the housing: ports to the driver's right (+X), HDMI / USB-C edge on top, GPIO header at the bottom. The jack openings, the cable slots, the micro-SD slot and the fit checks are built for that",
       "status": "Fixed",
       "status_keys": [
         "fixed"
@@ -1213,7 +1222,7 @@
       "likelihood": "High",
       "title": "The key passes through ACC on the way to START; the Pi starts booting and the crank browns it out, or it boot-loops",
       "cause": "",
-      "fix": "The Pi buck starts only above 8.0 V and 1.2–1.4 s after ACC (EN divider 1 MΩ / 150 kΩ + 10 µF). Firmware holds the Pi until the engine runs (≥ 13.0 V for 1 s) or 15 s in ACC",
+      "fix": "The Pi buck starts only above 8.0 V and 1.2–1.4 s after ACC (EN divider 1 MΩ / 150 kΩ + 10 µF); that holds from a cold start, and through a dip shorter than about a second its EN capacitor keeps it running (<code>PCB-50</code>). Firmware holds the Pi until the engine runs (≥ 13.0 V for 1 s) or 15 s in ACC",
       "status": "Fixed (design + firmware)",
       "status_keys": [
         "fixed"
@@ -1263,7 +1272,7 @@
       "likelihood": "Medium",
       "title": "Load dump, jump start, reverse battery or negative spikes kill the board",
       "cause": "",
-      "fix": "Onboard 4 A fuse + SMCJ22CA (35.5 V clamp) + −60 V P-MOSFET (Q101 reverse polarity + Q102 back-to-back latching OVP disconnect) + CJ431/AO3400A 5.84 V (5.71–5.98 V) crowbar/dump; downstream ratings: both bucks 60 V, the INA226 40 V. A load dump above ~35.5 V on a car without central suppression is an accepted trade-off (as in v1)",
+      "fix": "Onboard 4 A fuse + SMCJ22CA (35.5 V clamp) + −60 V P-MOSFET (Q101 reverse polarity + Q102 back-to-back latching OVP disconnect) + CJ431/AO3400A 5.83 V (5.63–6.02 V) crowbar/dump; downstream ratings: both bucks 60 V, the INA226 40 V. A load dump above ~35.5 V on a car without central suppression is an accepted trade-off (as in v1). A clamped load dump (35 V for up to 0.4 s) or a 24 V jump start costs the TVS and the soldered fuse and nothing behind them: keep a spare of each (<code>PCB-51</code>)",
       "status": "Fixed (design)",
       "status_keys": [
         "fixed"
@@ -1445,7 +1454,7 @@
       "likelihood": "High in summer",
       "title": "The Pi throttles in a hot cabin, worse inside a closed enclosure",
       "cause": "",
-      "fix": "Enclosure airflow: intake slots in the bezel beside the screen → behind the display (its ~2.4 W warms the air by a few K) → the plate's three windows → past the Pi and round the PCB → 30 mm lid fan (inventory) blowing out → a 2 mm gap round the plate (bumps), so the pocket is never sealed. Heatsinks; hot-start hold (board ≥ 60 °C: wait for 55 °C, at most 10 min). Test T1 in a sun-soaked car: SoC &lt; 80 °C, <code>get_throttled</code> = <code>0x0</code>. If it fails: lower clock, bigger gap, or the PCB in its own box",
+      "fix": "Enclosure airflow: intake slots in the bezel beside the screen → behind the display (its ~2.4 W warms the air by a few K) → the plate's three windows → past the Pi and round the PCB → 30 mm lid fan (inventory) blowing out into 10 mm of free space behind the lid → a 2 mm gap round the plate (bumps), so the pocket is never sealed. The box's other openings add up to 249 mm², a third of the intake, so the fan draws its air past the display and not from the pocket (generator check; foam in the plate's cable slot). Heatsinks; hot-start hold (board ≥ 60 °C: wait for 55 °C, at most 10 min). Test T1 in a sun-soaked car: SoC &lt; 80 °C, <code>get_throttled</code> = <code>0x0</code>. If it fails: lower clock, bigger gap, or the PCB in its own box",
       "status": "Fixed (design + firmware) + You (T1)",
       "status_keys": [
         "fixed",
@@ -1669,9 +1678,9 @@
       "id": "M2",
       "category": "Mechanical and installation",
       "likelihood": "High",
-      "title": "The enclosure's rear box (112 × 124 × 51 mm) is deeper than the pocket or hits the car's USB/12 V strip, which sits behind the panel ~34 mm below the top of the opening",
+      "title": "The enclosure's rear box (112 × 124 × 51 mm, plus 12 mm behind it) is deeper than the pocket or hits the car's USB/12 V strip, which sits behind the panel ~34 mm below the top of the opening",
       "cause": "",
-      "fix": "Measure ≥ 56 mm clear depth (55.5 needed) with the mock-up. The car's USB is reached through the v1 passthrough in the USB wing: its cable drops through the plate's slot and plugs into the car's port in the pocket, so the port itself stays hidden. If the depth isn't there: the PCB goes in its own box (same 92 × 92 posts) and the enclosure gets shallower",
+      "fix": "Measure ≥ 63 mm clear depth (62.5 needed: the fan blows into the pocket and the harness turns behind the lid, 10 mm) with the mock-up. The car's USB is reached through the v1 passthrough in the USB wing: its cable drops through the plate's slot and plugs into the car's port in the pocket, so the port itself stays hidden. If the depth isn't there: the PCB goes in its own box (same 92 × 92 posts) and the enclosure gets shallower",
       "status": "You (G5)",
       "status_keys": [
         "you"
@@ -1683,7 +1692,7 @@
       "likelihood": "High in PLA",
       "title": "Printed parts warp or creep in the heat",
       "cause": "",
-      "fix": "You can print: ASA or ABS (enclosed printer), or order MJF PA12 from JLC3DP with the PCB. PETG only for the test fit: its heat-deflection temperature (68–78 °C) is about the cabin air of a car parked all day in a hot climate, and the plate carries the display. Never PLA (55–60 °C). Heat-set brass inserts where screws are opened often (<a href=\"../../05-Audit-Subsystems/10-enclosure-and-thermal.md\" target=\"_blank\">audit ENC-04, ENC-05</a>)",
+      "fix": "You can print: ASA or ABS on the enclosed Kobra S1 (10 mm brim, shrinkage set from the display gauge: <a href=\"../../01-hardware/enclosure/README.md\" target=\"_blank\">print settings</a>), or order MJF PA12 from JLC3DP with the PCB. PETG only for the test fit: its heat-deflection temperature (68–78 °C) is about the cabin air of a car parked all day in a hot climate, and the plate carries the display. Never PLA (55–60 °C). M3 heat-set brass inserts in the bezel, the lid ears, the PCB posts, the wing and the camera pods (<a href=\"../../05-Audit-Subsystems/10-enclosure-and-thermal.md\" target=\"_blank\">audit ENC-04, ENC-05, ENC-19</a>)",
       "status": "Plan",
       "status_keys": [
         "plan"
@@ -1695,10 +1704,11 @@
       "likelihood": "Medium",
       "title": "The display comes loose in a crash or on bumps",
       "cause": "",
-      "fix": "The TS-7 bolts to the bezel through its 4 ear holes and the bezel to the housing with 6 × M3; the lip also holds the glass if the tape between the LCD and its board lets go. The housing bolts to the car via the AMPS M4 nuts or a pocket bracket, never tape only; no sharp edges; nothing in airbag zones",
-      "status": "Fixed (enclosure)",
+      "fix": "The TS-7 bolts to the bezel through its 4 ear holes and the bezel to the housing with 6 × M3 into brass inserts; the lip also holds the glass if the tape between the LCD and its board lets go. Every edge toward the cabin is rounded or chamfered (R3 corners, 1.2 mm chamfers: generator check). <b>Nothing holds the unit in the car yet:</b> it needs a bracket from the four AMPS M4 nuts to the console's structure, or a strap, designed once G5 has fixed the place (<a href=\"../../05-Audit-Subsystems/10-enclosure-and-thermal.md\" target=\"_blank\">audit ENC-07</a>); never tape only; nothing in airbag zones",
+      "status": "Fixed (enclosure) + You (the bracket, after G5)",
       "status_keys": [
-        "fixed"
+        "fixed",
+        "you"
       ]
     },
     {
@@ -1768,7 +1778,7 @@
       "likelihood": "Medium-High",
       "title": "The enclosure is drawn from estimates: SunFounder publishes no drawing of the TS-7 and its listed height (121.0 mm) disagrees with its photos (~124.4 mm over the ears); the ear holes, sockets, back-part height and plug sizes come from photos too. Straight Dupont plugs stand ~22 mm on the Pi's GPIO and would hit the PCB, so the Pi link uses your 40-pin ribbon's IDC (~12.5 mm)",
       "cause": "",
-      "fix": "All of them are parameters: measure them (<a href=\"../../01-hardware/enclosure/README.md\" target=\"_blank\">enclosure README, Measure first</a>), lay the display on the template's page 1, <code>--set</code>, regenerate, and the 63 checks re-run. The bosses must match the ear holes within ~0.3 mm. Print the bezel first (~2 h) as a fit test",
+      "fix": "All of them are parameters: measure them (<a href=\"../../01-hardware/enclosure/README.md\" target=\"_blank\">enclosure README, Measure first</a>), lay the display on the template's page 1, <code>--set</code>, regenerate, and the 92 checks re-run. The bosses must match the ear holes within ~0.3 mm. Print the display gauge first (<code>print_ts7_gauge.stl</code>, 45 min): the bezel's cavity with a peg for each ear hole, which also shows the printer's shrinkage. Then the bezel (~2 h) as a fit test",
       "status": "You (G6)",
       "status_keys": [
         "you"
@@ -1793,7 +1803,7 @@
       "likelihood": "Low",
       "title": "Fingers reach the boards through vents (Raspberry Pi docs: the enclosure must make the boards unreachable)",
       "cause": "",
-      "fix": "Bezel intake slots 2.5 mm; the plate's windows are behind the display; fan grille with 2.5 mm gaps; split grommet in the cable exit",
+      "fix": "Bezel intake slots 2.5 mm; the plate's windows are behind the display; fan grille with 2.5 mm gaps; each of the Pi's three jack stacks fills its own opening (0.6 mm round it); the display-lead slot is 5 mm and the micro-SD slot 4 mm; split grommet in the cable exit. The generator fails on any open hole over 5.6 mm (<a href=\"../../05-Audit-Subsystems/10-enclosure-and-thermal.md\" target=\"_blank\">audit ENC-16</a>)",
       "status": "Fixed (enclosure)",
       "status_keys": [
         "fixed"
@@ -1805,7 +1815,7 @@
       "likelihood": "Medium",
       "title": "The camera USB plugs, the display leads and the antenna lead don't fit beside the box in the pocket",
       "cause": "",
-      "fix": "Three 90° USB-A adapters (two cameras, the touch lead) and an SMA bulkhead. The display's flat cable and micro-USB lead rise inside the bezel to a 12.2 × 24 mm slot in the plate, inside the opening; both car-USB passthrough cables go down the same slot. The generator checks the plugs, the leads and the slot inside the opening's outline (2.6 mm margin at the tightest point)",
+      "fix": "Three 90° USB-A adapters (two cameras, the touch lead); the antenna lead leaves straight through a notch in the box wall and turns within 15 mm. The display's flat cable and micro-USB lead rise inside the bezel to a 12.2 × 24 mm slot in the plate, inside the opening, and enter the box through a 16 × 5 mm slot above the Pi's USB jacks; both car-USB passthrough cables go down the plate's slot too. The generator checks the plugs, the leads and the slot inside the opening's outline (2.6 mm margin at the tightest point)",
       "status": "Fixed (enclosure) + You (mock-up)",
       "status_keys": [
         "fixed",
@@ -1831,7 +1841,7 @@
       "likelihood": "Medium",
       "title": "The two USB passthroughs don't fit their twin wing: thread Ø25.16 and double-D flats 23.28 are measured from your caliper photos, but collar, rear length (22.4), nut (36), cable (5.5) and plug (16.5 × 8.5) are still from the v1 3-D model",
       "cause": "",
-      "fix": "Every size is a parameter (<code>PASS_*</code>): measure the remaining dimensions, regenerate, and the checks re-run (both Ø25.8 × 23.8 double-D cuts, both nuts spinning on the bench and clearing the trim, plug #2 passing alongside cable #1 through the side opening and plate slot)",
+      "fix": "Every size is a parameter (<code>PASS_*</code>): measure the remaining dimensions, regenerate, and the checks re-run (both Ø25.8 × 23.8 double-D cuts, both nuts spinning on the bench and clearing the trim, both cables laid into the notch in the bezel's side wall, plug #2 passing alongside cable #1 through the plate slot)",
       "status": "You (G6)",
       "status_keys": [
         "you"
@@ -1855,9 +1865,46 @@
       "likelihood": "Medium",
       "title": "The piezo inside the unit is too quiet behind the slots, or it blocks the intake air",
       "cause": "",
-      "fix": "Three fingers hold its face 2 mm off the skin behind five slots (~148 mm² open), so the sound and the air both pass (checked by the generator); bench test with the fan on and the windows up; <code>BUZ_GAP=1</code> or a louder part of the same size if needed",
+      "fix": "Three fingers hold its face 2 mm off the skin behind five slots (~145 mm² open), so the sound and the air both pass (checked by the generator); bench test with the fan on and the windows up; <code>BUZ_GAP=1</code> or a louder part of the same size if needed",
       "status": "You (bench)",
       "status_keys": [
+        "you"
+      ]
+    },
+    {
+      "id": "M18",
+      "category": "Mechanical and installation",
+      "likelihood": "Medium",
+      "title": "Tape lets go of the car's trim in the heat: an LED pod drops and hangs on its wires at the driver's shoulder, the USB wing lifts",
+      "cause": "",
+      "fix": "Nobody has read what the door sails, the console trim and the mirror housings are made of, and acrylic foam tape holds polypropylene-type trim poorly. Read the moulded mark on the back of each piece, use the tape maker's adhesion promoter on PP / TPO, and peel-test a square of the tape in a hot car first (<a href=\"../../01-hardware/enclosure/README.md\" target=\"_blank\">VHB on car trim</a>, <a href=\"../../05-Audit-Subsystems/12-vehicle-integration.md\" target=\"_blank\">audit VEH-14</a>). The camera pods and the wing are screwed as well; the LED pods hold by tape alone",
+      "status": "You (before sticking)",
+      "status_keys": [
+        "you"
+      ]
+    },
+    {
+      "id": "M19",
+      "category": "Mechanical and installation",
+      "likelihood": "Medium",
+      "title": "The camera pod's flat 46 × 50 mm top doesn't sit on the curved mirror housing: the tape bridges a gap, water gets in, the aim is off",
+      "cause": "",
+      "fix": "Hold the pod or its drill guide in place before drilling. Over a 1 mm gap, bed the pod in sealant and let its two screws hold it (they go into brass inserts now); set <code>CAP_PITCH</code> / <code>CAP_ROLL</code> to the slope you measure (<a href=\"../../05-Audit-Subsystems/12-vehicle-integration.md\" target=\"_blank\">audit VEH-15</a>)",
+      "status": "You (after V4)",
+      "status_keys": [
+        "you"
+      ]
+    },
+    {
+      "id": "M20",
+      "category": "Mechanical and installation",
+      "likelihood": "Medium",
+      "title": "The Pi's USB-C power plug and the micro-HDMI adapter don't fit side by side: the two ports are 14.8 mm apart, and the adapter is 17.3 mm wide (the enclosure drew it 12 mm)",
+      "cause": "",
+      "fix": "The generator now draws both plugs at their real size and fails if they touch: 0.15 mm is left for a USB-C plug 12 mm wide. Measure both (<code>PI_USBC_PLUG</code>, <code>PI_HDMI_PLUG</code>); if yours touch, plug the display into HDMI1 (<code>--set PI_HDMI_PORT=1</code>) (<a href=\"../../05-Audit-Subsystems/10-enclosure-and-thermal.md\" target=\"_blank\">audit ENC-18</a>)",
+      "status": "Fixed (enclosure) + You (G3)",
+      "status_keys": [
+        "fixed",
         "you"
       ]
     },
@@ -2073,7 +2120,7 @@
       "likelihood": "Medium-High",
       "title": "The Pi 4, its USB 3 ports, the display and the regulator raise the 315 MHz noise floor; the TS-7's HDMI flat cable is unshielded and carries broadband TMDS data at ~0.5 Gb/s per lane",
       "cause": "",
-      "fix": "The antenna leaves the enclosure: CC1101 → short RG316 → SMA bulkhead in the box wall → 30 cm RG316 → whip away from the Pi; cameras on the USB 2.0 ports; ferrites. Buy a shielded HDMI flat cable if you can find one; keep it short and away from the CC1101 and its lead. Compare the noise floor with everything on and off",
+      "fix": "The antenna leaves the enclosure: CC1101 → a right-angle SMA plug → 30 cm or more of RG316 straight out through a notch in the box wall → whip away from the Pi (no bulkhead and no pigtail: they did not fit, <a href=\"../../05-Audit-Subsystems/10-enclosure-and-thermal.md\" target=\"_blank\">audit ENC-36</a>); cameras on the USB 2.0 ports; ferrites. Buy a shielded HDMI flat cable if you can find one; keep it short and away from the CC1101 and its lead. Compare the noise floor with everything on and off",
       "status": "You (B6)",
       "status_keys": [
         "you"
@@ -2230,7 +2277,7 @@
       "id": "G1",
       "needed": "Electrical spec frozen; pin map passes the audit",
       "status": "done",
-      "detail": "<b>Done:</b> <a href=\"../../02-firmware/v2/include/pins_v2.h\" target=\"_blank\">pins_v2.h</a>, <code>python 01-hardware/v2/check_pinmap.py</code> → 0 errors, its self-test catches all six earlier pin errors"
+      "detail": "<b>Done:</b> <a href=\"../../02-firmware/v2/include/pins_v2.h\" target=\"_blank\">pins_v2.h</a>, <code>python 01-hardware/v2/check_pinmap.py</code> → 0 errors (the pin map; and on the carrier every transistor's, regulator's and IC's pinout against its datasheet, the CC1101 socket against EBYTE's drawing, the OVP latch and the power stage's margins), its self-test catches all six earlier pin errors and thirteen carrier mistakes"
     },
     {
       "id": "G2",
@@ -2242,7 +2289,7 @@
       "id": "G3",
       "needed": "Every part physically on hand and identified",
       "status": "you",
-      "detail": "<b>You:</b> the TS-7 (on hand) plus its HDMI flat-cable kit, two 90° micro-USB leads (left and right angle) and three 90° USB-A adapters, Pi 4 RAM ≥ 2 GB, CC1101 module pinout, GPS cable pinout. For the carrier itself, the 9 hand-solder SMD parts (C104, F101, F601, F901, Q101, Q102, R104, R211, U801 — one LCSC order of the exact parts, ~$6–$7 + shipping; kept off JLCPCB PCBA so merchandise stays &lt; $59 for cheap shipping) (<a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">hand-solder list</a>). The 7 THT connectors come from the lab: count them against <a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">Connectors from your lab</a>. Everything else (all 195 tiny/fine-pitch/PowerPAD/inductor SMDs) JLCPCB assembles"
+      "detail": "<b>You:</b> the TS-7 (on hand) plus its HDMI flat-cable kit, two 90° micro-USB leads (left and right angle) and three 90° USB-A adapters, Pi 4 RAM ≥ 2 GB, CC1101 module pinout, GPS cable pinout. For the printed parts (<a href=\"../../01-hardware/enclosure/README.md\" target=\"_blank\">hardware list</a>): 23 M3 × 5.7 heat-set inserts (17 in the unit, 3 in each camera pod), 4 × M3 × 16 button-head screws with nuts for the fan, two 6 mm nylon P-clips, a 90° USB-C plug for the Pi no wider than 12 mm (it sits 14.8 mm from the micro-HDMI adapter), and the antenna lead with a <b>right-angle</b> SMA plug (RG316, 30 cm or longer; no bulkhead pigtail). For the carrier itself, the 9 hand-solder SMD parts (C104, F101, F601, F901, Q101, Q102, R104, R211, U801 — one LCSC order of the exact parts, ~$6–$7 + shipping; kept off JLCPCB PCBA so merchandise stays &lt; $59 for cheap shipping) (<a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">hand-solder list</a>), plus one spare <code>F101</code> and one <code>SMCJ22CA</code> (<code>PCB-51</code>). The 7 THT connectors come from the lab: count them against <a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">Connectors from your lab</a>. Everything else (all 195 tiny/fine-pitch/PowerPAD/inductor SMDs) JLCPCB assembles"
     },
     {
       "id": "G4",
@@ -2254,25 +2301,25 @@
       "id": "G5",
       "needed": "Display location chosen with the 1:1 mock-up (Option A console or B dash top)",
       "status": "you",
-      "detail": "<b>You:</b> print <a href=\"../../01-hardware/docs/v2_fit_template_1to1.pdf\" target=\"_blank\">v2_fit_template_1to1.pdf</a>, lay the TS-7 on page 1, tape a 112 × 124 × 51 mm foam block behind the bezel outline (the enclosure's rear box), check ≥ 56 mm of pocket depth, the shifter (the unit stands 21.8 mm proud of the trim), the HVAC knobs and the car's USB/12 V strip"
+      "detail": "<b>You:</b> print <a href=\"../../01-hardware/docs/v2_fit_template_1to1.pdf\" target=\"_blank\">v2_fit_template_1to1.pdf</a>, lay the TS-7 on page 1, tape a 112 × 124 × 63 mm foam block behind the bezel outline (the enclosure's rear box plus the 12 mm it needs behind it), check ≥ 63 mm of pocket depth, the shifter (the unit stands 21.8 mm proud of the trim), the HVAC knobs and the car's USB/12 V strip"
     },
     {
       "id": "G6",
-      "needed": "The TS-7 measured (height over the ears, ear holes, sockets, back parts, plugs) and the enclosure regenerated; bezel and housing test-printed and fitted to the real display and Pi",
+      "needed": "The TS-7 measured (height over the ears, ear holes, sockets, back parts, plugs) and the enclosure regenerated; the display gauge, then bezel and housing test-printed and fitted to the real display and Pi",
       "status": "you",
-      "detail": "<b>You</b>, at print time (your call: the board is drawn inside the current keep-outs, and the enclosure is the part that adapts). ~10 caliper readings + ~12 h of printing"
+      "detail": "<b>You</b>, at print time (your call: the board is drawn inside the current keep-outs, and the enclosure is the part that adapts). ~10 caliper readings, the 45-minute display gauge (<code>print_ts7_gauge.stl</code>: it also sets the slicer's shrinkage), then ~12 h of printing in ASA on the enclosed Kobra S1"
     },
     {
       "id": "G7",
       "needed": "KiCad schematic and layout inside the enclosure's keep-outs, ERC/DRC 0/0, independent Gerber check, footprints printed 1:1 and test-fitted with the real parts",
       "status": "done",
-      "detail": "<b>Done</b> except the 1:1 test fit: <a href=\"../../01-hardware/v2/carrier/build_carrier.py\" target=\"_blank\">build_carrier.py</a> generates and checks it (<a href=\"../../05-Audit-Subsystems/11-carrier-pcb.md\" target=\"_blank\">audit page 11</a>). <b>You:</b> print <code>docs/tpms_v2_carrier_assembly_1to1.pdf</code> at 100 % and set the sockets and terminals on it"
+      "detail": "<b>Done</b> except the 1:1 test fit: <a href=\"../../01-hardware/v2/carrier/build_carrier.py\" target=\"_blank\">build_carrier.py</a> generates and checks it (<a href=\"../../05-Audit-Subsystems/11-carrier-pcb.md\" target=\"_blank\">audit page 11</a>). <b>You:</b> print <code>docs/tpms_v2_carrier_assembly_1to1.pdf</code> at 100 % and set the sockets, the terminals, your DevKit and the CC1101 module on it (EBYTE's drawing makes the module 37.6 mm long with its SMA; the board draws it 3.4 mm longer, <code>PCB-53</code>)"
     },
     {
       "id": "G8",
       "needed": "JLCPCB quote confirms the 2-layer 100 × 100 mm price and &lt; $59.00 Global Standard Direct Line shipping",
       "status": "you",
-      "detail": "<b>You</b>, at checkout (<a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">order steps</a>). Verified from JLCPCB's capability pages and live checkout: 2-layer FR-4 at 1.6 mm, 1 oz copper both sides, lead-free HASL, tented vias (all drills ≥ 0.30 mm / pad ≥ 0.60 mm, zero small-hole or POFV fee), and Economic PCBA single-sided top assembly for 195 SMD placements (57 BOM lines: 6 extended + 5 preferred + 46 basic). Keeping 9 SMD parts off PCBA drops merchandise from &gt; $76 to ~$55 (&lt; $59.00), unlocking Global Standard Direct Line instead of $91 in forced UPS Express DDP shipping + duties. The outline's outer edge is exactly 100.0 × 100.0 mm, so the quote must read 100 × 100"
+      "detail": "<b>You</b>, at checkout (<a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">order steps</a>). Verified from JLCPCB's capability pages and live checkout: 2-layer FR-4 at 1.6 mm, 1 oz copper both sides, lead-free HASL, tented vias (all drills ≥ 0.30 mm / pad ≥ 0.60 mm, zero small-hole or POFV fee), and Economic PCBA single-sided top assembly for 195 SMD placements (58 BOM lines: 6 extended + 5 preferred + 47 basic). Keeping 9 SMD parts off PCBA drops merchandise from &gt; $76 to ~$55 (&lt; $59.00), unlocking Global Standard Direct Line instead of $91 in forced UPS Express DDP shipping + duties. The outline's outer edge is exactly 100.0 × 100.0 mm, so the quote must read 100 × 100. On the day: <code>python 01-hardware/v2/carrier/check_jlc_parts.py</code> (the inductors' stock is falling, <code>PCB-48</code>); \"Confirm production file: Yes\", to see where JLCPCB puts its own tooling holes (<code>PCB-47</code>); and a BOM and CPL from the same folder: the full pair, or the <code>lite</code> pair (recommended, about $44 instead of $55: <a href=\"../../01-hardware/v2/carrier/README.md\" target=\"_blank\">A lighter assembly</a>)"
     }
   ],
   "enclosure": {
@@ -2288,7 +2335,8 @@
       "width_with_ears": 126.0,
       "height": 124.0,
       "behind_plate": 50.5,
-      "clear_pocket_depth_needed": 55.5
+      "behind_lid": 10.0,
+      "clear_pocket_depth_needed": 62.5
     },
     "z_levels_mm": {
       "lip_front": 2.3,
@@ -2313,38 +2361,42 @@
         114.4
       ],
       "screws": "4× M3 × 6 from behind, through the ears into the bezel's bosses",
-      "cable_slot": "12 × 24 mm in the plate, 75.5-87.7 mm right of centre, 39-63 mm up: the HDMI flat cable and the micro-USB lead go through it into the pocket, then into the box through the slot above the USB window",
-      "intake_slots_mm2": 771
+      "cable_slot": "12 × 24 mm in the plate, 75.5-87.7 mm right of centre, 39-63 mm up: the HDMI flat cable and the micro-USB lead go through it into the pocket, then into the box through the 16 × 5 mm slot above the USB jacks",
+      "intake_slots_mm2": 755
     },
     "pcb_constraints": {
       "outline": "100 × 100 mm, parts face the lid, 4× M3 on 92 × 92 into the posts",
       "max_part_height_mm": 16.0,
       "fan_zone": "32 × 32 mm centred at template [45.0, 46.0] (mm from the top-left, parts side up): parts ≤ 6 mm",
-      "sma_strip": "14 mm into the board × 12 mm along the edge, on the edge away from the Pi's ports, centred 34.5 mm below the board's top edge: no parts",
+      "fan_screws": "within 4 mm of the four fan screws at template [[57.0, 58.0], [57.0, 34.0], [33.0, 58.0], [33.0, 34.0]]: parts ≤ 4.5 mm (the screws' heads hang 5.85 mm above the board)",
+      "sma_strip": "under the antenna plug and its lead (template x 73.1-83.5, y 35.0-51.5; x 78.3-100.0, y 36.5-41.5): parts ≤ 5 mm",
       "corners": "10 × 10 mm round each mounting hole: no through-hole pins (posts and ribs underneath)",
       "pins_below_mm": 2.5
     },
     "hardware": {
-      "display_to_bezel": "4× M3 × 6 pan or button head, from behind through the display's ears",
-      "bezel_to_plate": "6× M3 × 10 from the back of the plate into 2.6 mm pilots",
+      "display_to_bezel": "4× M3 × 6 pan or button head, from behind through the display's ears (self-tapped, snug only)",
+      "bezel_to_plate": "6× M3 × 8 from the back of the plate into M3 × 5.7 heat-set inserts",
       "pi_to_posts": "4× M2.5 × 6 into 2.2 mm pilots",
-      "lid_to_box": "4× M3 × 12 into the ears",
-      "pcb_to_posts": "4× M3 × 6",
-      "fan": "30 mm 5 V fan from the black Pi case, 4× M3 × 16 + nuts, blowing OUT through the lid",
+      "lid_to_box": "4× M3 × 8 into M3 × 5.7 heat-set inserts in the ears (M3 × 10 where a P-clip sits under the head)",
+      "pcb_to_posts": "4× M3 × 6 into M3 × 5.7 heat-set inserts",
+      "inserts": "17× M3 × 5.7 heat-set inserts, Ø4.6 outside (CNC Kitchen / ruthex RX-M3x5.7): bezel 6, lid ears 4, PCB posts 4, wing 3",
+      "fan": "30 mm 5 V fan from the black Pi case, blowing OUT through the lid: 4× M3 × 16 button head from INSIDE (heads under the fan) + washers and nuts outside the lid, for a 10 mm thick fan; never from outside (the screw ends would reach the carrier's inductor L201)",
       "amps": "4× M4 nuts in the bottom bosses, M4 × 10 (RAM-B-202U round base, or a car bracket)",
+      "antenna": "RG316 lead, 30 cm or longer: a RIGHT-ANGLE SMA plug on the CC1101 module's jack, an SMA jack for the whip at the far end. It leaves straight through the notch in the wall away from the Pi's ports; one small cable tie pulled tight round it just inside the wall and one just outside (over a turn of tape) stop it there. No bulkhead, no pigtail",
+      "strain_relief": "2× nylon P-clips (6 mm) under the port-side lid screws: one for the two camera leads and the touch lead, one for the harness",
       "piezo": "pressed into the 3 fingers on the bezel's skin (face on their 2 mm ledges), a dab of RTV on each; leads up the right cavity and out through the plate's slot",
-      "usb_wing": "3× M3 × 10 socket cap from inside the bezel's right cavity (before the display goes in), VHB on its back to the trim",
+      "usb_wing": "3× M3 × 8 socket cap from inside the bezel's right cavity (before the display goes in) into M3 × 5.7 heat-set inserts, VHB on its back to the trim",
       "usb_passthrough": "2× ALTW USB 3.0 passthroughs with their own hex nuts, tightened on the bench before the wing screws onto the bezel (the double-D flats stop them turning)"
     },
     "volumes_cm3": {
-      "bezel": 47.1,
-      "housing": 138.8,
-      "lid": 35.2,
-      "usb_wing": 20.3
+      "bezel": 46.6,
+      "housing": 140.1,
+      "lid": 34.9,
+      "usb_wing": 20.0
     },
     "checks": {
-      "passed": 63,
-      "total": 63,
+      "passed": 92,
+      "total": 92,
       "all_ok": true
     },
     "assembly": [
@@ -2424,14 +2476,15 @@
         "name": "wing_screws",
         "file": "../../01-hardware/enclosure/stl/asm_wing_screws.stl",
         "color": "#cbd5e1",
-        "label": "3× M3 × 10 from inside the bezel into the wing's top, centre and bottom bosses (dummy)"
+        "label": "3× M3 from inside the bezel into the wing's top, centre and bottom bosses (dummy)"
       }
     ],
     "print_files": [
       "../../01-hardware/enclosure/stl/print_bezel.stl",
       "../../01-hardware/enclosure/stl/print_housing.stl",
       "../../01-hardware/enclosure/stl/print_lid.stl",
-      "../../01-hardware/enclosure/stl/print_usb_wing.stl"
+      "../../01-hardware/enclosure/stl/print_usb_wing.stl",
+      "../../01-hardware/enclosure/stl/print_ts7_gauge.stl"
     ]
   }
 }

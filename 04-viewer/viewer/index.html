@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>2018 Toyota Yaris iA · TPMS + Dual-Camera BSM + 2-Layer PCB 3-D Viewer</title>
+    <title>Yaris iA BSM + TPMS v2 · Engineering Viewer</title>
     <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="kit/kit.css" />
     <link rel="stylesheet" href="style.css" />
     <script type="importmap">
       { "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
@@ -13,44 +14,41 @@
   <body>
     <header>
       <div class="wordmark"><i></i>YARIS iA<span>·</span>BSM+TPMS <b>v2</b></div>
-      <div class="mode-switch" role="tablist" aria-label="3-D Scene Mode">
-        <button class="hdr-btn active" id="mode-car" data-mode="car">1. Car Blueprint &amp; Wiring</button>
-        <button class="hdr-btn" id="mode-pcb6" data-mode="pcb6">2. 2-Layer PCB (100×100 · $2)</button>
-        <button class="hdr-btn" id="mode-parts" data-mode="parts">3. Printed Parts &amp; Assembly</button>
-        <button class="hdr-btn" id="mode-v1" data-mode="v1">4. v1 TPMS Panel (189×128)</button>
-        <button class="hdr-btn" id="mode-rf" data-mode="rf">5. RF Bench (TX/RX)</button>
-      </div>
+      <div class="titlebar" id="hdr-summary">2018 Toyota Yaris iA · TPMS receiver + dual-camera blind-spot monitor</div>
       <div class="hdr-actions">
+        <button id="quick-labels" class="hdr-btn active" title="Toggle the labels in the 3-D view">Labels: ON</button>
         <a href="../../03-manufacturing/production/tpms_panel_gerbers_jlcpcb.zip" download>v1 Gerbers</a>
       </div>
     </header>
     <main>
-      <div id="stage" aria-label="2018 Yaris iA TPMS & BSM 3D viewer">
+      <div id="stage" aria-label="2018 Yaris iA TPMS and blind-spot monitor 3D viewer">
         <div id="scene"></div>
         <canvas id="overlay"></canvas>
+        <div id="callout-layer"></div>
         <div class="stage-title">
-          <small id="eyebrow">2018 TOYOTA YARIS iA (MAZDA2 DJ SEDAN) · FULL-CAR BLUEPRINT</small>
-          <h1 id="stage-title">TPMS + Dual-Camera Blind-Spot System</h1>
-          <div id="dimension">4360 × 1695 × 1485 mm · WB 2570 mm · Mirrors 1983 mm</div>
+          <small id="eyebrow"></small>
+          <h1 id="stage-title"></h1>
         </div>
+        <div id="dimension"></div>
 
-        <div id="hud-preview-box">
+        <div id="hud-preview-box" hidden>
           <div class="hud-preview-bar">
-            <span>7" TS-7 Live UI (1024 × 600)</span>
+            <span>Live touch-screen UI</span>
             <span id="bsm-state-pill" class="pill pass">CLEAR</span>
           </div>
           <canvas id="hud-preview-canvas" width="320" height="188"></canvas>
         </div>
 
+        <div id="load-error" role="alert" hidden></div>
         <div id="inspect-hud" hidden></div>
         <div id="tip" hidden></div>
         <div id="stage-foot">
-          <span id="view-label">Full Blueprint Isometric</span>
-          <span>Drag to orbit · Scroll to zoom · Click any part, camera, harness, or PCB layer to inspect · Esc to clear</span>
+          <span id="view-label"></span>
+          <span></span>
         </div>
         <div id="media" hidden>
-          <button id="media-close" class="hud-btn primary">✕ Return to 3-D View</button>
-          <img id="studio-img" alt="KiCad 3-D PCB Render" hidden />
+          <button id="media-close" class="hud-btn primary">✕ Back to 3-D</button>
+          <img id="studio-img" alt="KiCad 3-D render of the v1 board" hidden />
           <div id="caption"></div>
         </div>
         <div id="rf-stage" hidden>
@@ -121,7 +119,7 @@
       <aside>
         <div class="aside-head">
           <div>
-            <small id="aside-eyebrow">YARIS iA · BSM + TPMS ARCHITECTURE</small>
+            <small>YARIS iA / BSM + TPMS ARCHITECTURE</small>
             <h2>Engineering Inspector</h2>
           </div>
           <button id="collapse" aria-expanded="true">Hide</button>
@@ -129,121 +127,131 @@
         <div id="controls">
           <nav aria-label="Inspector tabs" id="tabs"></nav>
 
-          <!-- TAB 1: CAR BLUEPRINT & LIVE BSM SIMULATOR -->
-          <section id="tab-car">
-            <h3>Blueprint Camera Presets</h3>
-            <div class="buttons" id="car-views"></div>
+          <section id="model">
+            <h3>Scene</h3>
+            <div class="buttons" id="scene-switch">
+              <button data-scene-id="car" class="active">Car &amp; wiring</button>
+              <button data-scene-id="pcb6">Carrier PCB</button>
+              <button data-scene-id="parts">Printed parts</button>
+              <button data-scene-id="v1">v1 PCB</button>
+            </div>
+            <h3 data-scene="parts" hidden>Product</h3>
+            <div class="buttons" id="parts-products" data-scene="parts" hidden></div>
+            <h3>Camera view</h3>
+            <div class="buttons" id="views"></div>
+            <h3>Color mode</h3>
+            <div class="buttons" id="colors"></div>
+            <h3>Look inside &amp; overlays</h3>
+            <label class="range">
+              Explode <output id="amount">0%</output>
+              <input type="range" id="explode" min="0" max="100" value="0" />
+            </label>
+            <label class="range">
+              Section cut
+              <select id="section-sel">
+                <option value="none">No cut</option>
+              </select>
+            </label>
+            <div class="switches">
+              <label><input type="checkbox" id="labels" checked /> Part labels</label>
+              <label><input type="checkbox" id="xray" /> X-ray</label>
+              <label><input type="checkbox" id="spin" /> Turntable</label>
+              <label><input type="checkbox" id="show-all-btn" checked /> All parts visible</label>
+            </div>
+            <button class="reset" id="reset">Reset view</button>
 
-            <h3>7" Display Mount (printed enclosure)</h3>
-            <div class="buttons" id="mount-opts">
+            <h3 data-scene="car">Display mount (printed enclosure)</h3>
+            <div class="buttons" id="mount-opts" data-scene="car">
               <button class="active" data-mount="console_float">A: Console Pocket</button>
               <button data-mount="dash_top">B: Dash Top (RAM)</button>
             </div>
-            <div id="mount-desc" class="card"></div>
+            <div id="mount-desc" class="card" data-scene="car"></div>
 
-            <h3>Live Blind-Spot &amp; Blinker Simulator</h3>
-            <div class="buttons" id="sim-blinker">
+            <h3 data-scene="car">Live blind-spot &amp; blinker simulator</h3>
+            <div class="buttons" id="sim-blinker" data-scene="car">
               <button class="active" data-blink="OFF">Blinker: OFF</button>
               <button data-blink="L">Left Blinker</button>
               <button data-blink="R">Right Blinker</button>
               <button data-blink="HAZARD">Hazard (Silent)</button>
             </div>
-            <div class="buttons" id="sim-target" style="margin-top:6px;">
+            <div class="buttons gap-top" id="sim-target" data-scene="car">
               <button class="active" data-target="car">Target: Car</button>
               <button data-target="motorcycle">Target: Motorcycle</button>
               <button data-target="none">Target: Clear</button>
               <button id="btn-target-side">Side: Left Lane</button>
             </div>
-            <label class="range">
+            <label class="range" data-scene="car">
               Target Position <output id="target-y-out">-2.4 m</output>
               <input type="range" id="target-y" min="-70" max="20" value="-24" />
             </label>
-            <label class="range">
+            <label class="range" data-scene="car">
               Speed Gate: OBD, else GPS (on ≥ 12, off &lt; 8 mph) <output id="speed-out">62 mph</output>
               <input type="range" id="speed-mph" min="0" max="75" value="62" />
             </label>
-            <div class="switches">
+            <div class="switches" data-scene="car">
               <label><input type="checkbox" id="sim-auto" checked /> Auto-Pass Target</label>
               <label><input type="checkbox" id="sim-audio" /> Beep Audio</label>
               <label><input type="checkbox" id="sim-night" /> Night Dim Mode</label>
-              <label><input type="checkbox" id="sim-hud-pip" checked /> Live 7" HUD PiP</label>
+              <label><input type="checkbox" id="sim-hud-pip" checked /> Live HUD PiP</label>
             </div>
-            <button class="reset" id="btn-tpms-beep">Test TPMS Reminder Beep</button>
+            <button class="reset" id="btn-tpms-beep" data-scene="car">Test TPMS Reminder Beep</button>
 
-            <h3>Blueprint &amp; Harness Layers</h3>
-            <div class="switches">
-              <label><input type="checkbox" id="car-xray" checked /> X-Ray Body Shell</label>
+            <h3 data-scene="car">Blueprint &amp; harness layers</h3>
+            <div class="switches" data-scene="car">
+              <label><input type="checkbox" id="car-xray" checked /> See-through body shell</label>
               <label><input type="checkbox" id="car-fov" checked /> Camera FOV &amp; ROI</label>
-              <label><input type="checkbox" id="car-dims" checked /> Blueprint Dims</label>
-              <label><input type="checkbox" id="h-cameras" checked /> Mirror USB Cams</label>
-              <label><input type="checkbox" id="h-power" checked /> 12 V ACC / 5 V</label>
-              <label><input type="checkbox" id="h-signals" checked /> Blinkers (+ CAN ph. 2)</label>
-              <label><input type="checkbox" id="h-alerts" checked /> Door LEDs &amp; Piezo</label>
-              <label><input type="checkbox" id="h-sensors" checked /> GPS + OBD speed</label>
-              <label><input type="checkbox" id="h-rf" checked /> 315 MHz TPMS RF</label>
+              <label><input type="checkbox" id="h-cameras" checked /> <span class="layer-swatch" data-system="cameras"></span>Mirror USB Cams</label>
+              <label><input type="checkbox" id="h-power" checked /> <span class="layer-swatch" data-system="power"></span>12 V ACC / 5 V</label>
+              <label><input type="checkbox" id="h-signals" checked /> <span class="layer-swatch" data-system="signals"></span>Blinkers (+ CAN ph. 2)</label>
+              <label><input type="checkbox" id="h-alerts" checked /> <span class="layer-swatch" data-system="alerts"></span>Door LEDs &amp; Piezo</label>
+              <label><input type="checkbox" id="h-sensors" checked /> <span class="layer-swatch" data-system="sensors"></span>GPS + OBD speed</label>
+              <label><input type="checkbox" id="h-rf" checked /> <span class="layer-swatch" data-system="rf"></span>315 MHz TPMS RF</label>
             </div>
-          </section>
 
-          <!-- TAB 2: 2-LAYER 100x100 CARRIER + PRINTED ENCLOSURE -->
-          <section id="tab-pcb6" hidden>
-            <h3>2-Layer Carrier PCB + Printed Enclosure</h3>
-            <div class="buttons" id="pcb6-views"></div>
-            <label class="range">
-              Explode Layers + Enclosure <output id="pcb6-explode-out">0%</output>
-              <input type="range" id="pcb6-explode" min="0" max="100" value="0" />
-            </label>
-            <div class="switches">
-              <label><input type="checkbox" id="pcb6-stack" /> Printed Enclosure + Display + Pi</label>
-              <label><input type="checkbox" id="pcb6-xray" /> X-Ray Copper</label>
-              <label><input type="checkbox" id="pcb6-subcolor" /> Color by Zone</label>
+            <h3 data-scene="pcb6" hidden>Enclosure stack</h3>
+            <div class="switches" data-scene="pcb6" hidden>
+              <label class="wide"><input type="checkbox" id="pcb6-stack" /> Printed enclosure + display + Pi</label>
             </div>
-            <div id="enclosure-card" class="card" hidden></div>
-            <h3>v1 → v2 Pinout (from pins_v2.h, audited)</h3>
-            <div id="v1-v2-pinout" class="scroll-list"></div>
-            <h3>Toggle Individual Copper Layers</h3>
-            <div id="pcb6-layers" class="layer-list"></div>
-            <h3>Click-to-Inspect PCB Blocks</h3>
-            <div id="pcb6-blocks" class="scroll-list"></div>
-          </section>
+            <div data-scene="pcb6" hidden><div id="enclosure-card" class="card" hidden></div></div>
+            <h3 data-scene="pcb6" hidden>Copper layers</h3>
+            <div id="pcb6-layers" class="layer-list" data-scene="pcb6" hidden></div>
+            <h3 data-scene="pcb6" hidden>v1 → v2 pinout (from pins_v2.h, audited)</h3>
+            <div id="v1-v2-pinout" class="scroll-list" data-scene="pcb6" hidden></div>
 
-          <!-- PRINTED PARTS: every printed part from the generated STL files, assembled and on the print bed -->
-          <section id="tab-parts" hidden>
-            <h3>Product</h3>
-            <div class="buttons" id="parts-products"></div>
-            <h3>Views</h3>
-            <div class="buttons" id="parts-views"></div>
-            <label class="range">
-              Explode <output id="parts-explode-out">0%</output>
-              <input type="range" id="parts-explode" min="0" max="100" value="0" />
-            </label>
-            <div class="switches">
+            <h3 data-scene="parts" hidden>Shown with this product</h3>
+            <div class="switches" data-scene="parts" hidden>
               <label><input type="checkbox" id="parts-bought" checked /> Bought parts</label>
               <label><input type="checkbox" id="parts-context" checked /> Car around it</label>
-              <label><input type="checkbox" id="parts-section" /> Section cut</label>
               <label><input type="checkbox" id="parts-fov" checked /> Camera view / LED aim</label>
               <label><input type="checkbox" id="parts-glow" checked /> LED blink</label>
-              <label><input type="checkbox" id="parts-xray" /> See-through shell</label>
-              <label><input type="checkbox" id="parts-spin" /> Turntable</label>
             </div>
-            <button class="reset" id="parts-reset">Reset view</button>
-            <div id="parts-card" class="card">Loading the parts…</div>
-            <h3>Click-to-Inspect Parts</h3>
-            <div id="parts-list" class="scroll-list"></div>
+            <h3 data-scene="parts" hidden>About this product</h3>
+            <div id="parts-card" class="card" data-scene="parts" hidden>Loading the parts…</div>
+
+            <h3 data-scene="v1" hidden>About the v1 panel</h3>
+            <div id="v1-card" class="card" data-scene="v1" hidden></div>
           </section>
 
-          <!-- TAB 3: WIRING, POWER & MOUNTING -->
-          <section id="tab-wiring" hidden>
-            <h3>2018 Yaris iA Blueprint Specs</h3>
+          <section id="parts" hidden>
+            <h3>Parts (<span id="part-count">0</span>)</h3>
+            <p class="muted" id="parts-scope"></p>
+            <input type="search" id="filter" placeholder="Filter by name, source, mount..." />
+            <div class="filter-pills" id="part-filters"></div>
+            <div id="part-list"></div>
+            <div id="detail" class="card">Click any part in the 3-D model or in the list to inspect it.</div>
+          </section>
+
+          <section id="wiring" hidden>
+            <h3>2018 Yaris iA blueprint specs</h3>
             <dl id="bp-dl"></dl>
-            <h3>Complete Harness &amp; Routing Schedule</h3>
+            <h3>Complete harness &amp; routing schedule</h3>
             <div id="wiring-list" class="scroll-list tall"></div>
-            <h3>5V / 12V Automotive Power Budget</h3>
+            <h3>5 V / 12 V automotive power budget</h3>
             <div id="power-list"></div>
           </section>
 
-          <!-- TAB 4: INVENTORY VS BUY BOM -->
-          <section id="tab-bom" hidden>
-            <h3>System BOM: Lab Inventory vs. Buy</h3>
+          <section id="bom" hidden>
+            <h3>System BOM: lab inventory vs. buy</h3>
             <div class="filter-pills" id="bom-filter-pills">
               <button class="active" data-src="ALL">All</button>
               <button data-src="INVENTORY">In Inventory ($0)</button>
@@ -251,30 +259,15 @@
               <button data-src="OPTIONAL">Optional</button>
             </div>
             <input type="search" id="sys-bom-search" placeholder="Search RPi4, Starvis, CC1101, 2-layer, piezo..." />
-            <div id="sys-bom-summary" class="card" style="margin-top:0;margin-bottom:8px;"></div>
+            <div id="sys-bom-summary" class="card gap-bottom"></div>
             <div id="sys-bom-list" class="scroll-list tall"></div>
           </section>
 
-          <!-- TAB 5: INTERACTIVE CHECKLISTS -->
-          <section id="tab-checklists" hidden>
-            <div class="filter-pills" id="chk-subtabs">
-              <button class="active" data-chk="collect">Collect (<span id="chk-cnt-collect">0/0</span>)</button>
-              <button data-chk="buy">Buy (<span id="chk-cnt-buy">0/0</span>)</button>
-              <button data-chk="measure">Measure (<span id="chk-cnt-measure">0/0</span>)</button>
-              <button data-chk="bench">Bench tests (<span id="chk-cnt-bench">0/0</span>)</button>
-              <button data-chk="tools">Tools (<span id="chk-cnt-tools">0/0</span>)</button>
-              <button data-chk="steps">Build steps (<span id="chk-cnt-steps">0/0</span>)</button>
-            </div>
-            <div class="prog-wrap"><div id="chk-prog-bar" class="prog-bar"></div></div>
-            <div id="chk-prog-label" class="muted" style="margin-bottom:8px;"></div>
-            <div id="chk-list" class="scroll-list xtall"></div>
-            <button class="reset" id="chk-reset">Reset All Checklists</button>
-          </section>
-
-          <!-- TAB 6: PREMORTEM, CORRECTIONS AND THE ORDER GATE (generated from PREMORTEM_v2.md) -->
-          <section id="tab-premortem" hidden>
+          <section id="checks" hidden>
+            <h3>Generated checks</h3>
+            <div id="gate-summary" class="badges"></div>
             <h3>Can the v2 PCB be ordered?</h3>
-            <div id="gate-verdict" class="card" style="margin-top:0;"></div>
+            <div id="gate-verdict" class="card gap-bottom"></div>
             <div id="gate-list" class="scroll-list"></div>
             <h3>Premortem: <span id="pm-count"></span></h3>
             <div class="filter-pills" id="pm-status-pills">
@@ -285,50 +278,49 @@
               <button data-st="phase2">Phase 2 (CAN, radar)</button>
               <button data-st="accepted">Accepted</button>
             </div>
-            <select id="pm-category" aria-label="Premortem group"></select>
-            <div id="premortem-list" class="scroll-list xtall"></div>
-            <div class="muted" style="margin-top:6px;">Source: <a href="../../00-project-management/PREMORTEM_v2.md" target="_blank">PREMORTEM_v2.md</a> (synced by 04-viewer/sync_plan.py)</div>
+            <select id="pm-category" class="ctl-select" aria-label="Premortem group"></select>
+            <div id="premortem-list" class="scroll-list xtall gap-top"></div>
+            <p class="muted src-note">Source: <a href="../../00-project-management/PREMORTEM_v2.md" target="_blank">PREMORTEM_v2.md</a> (synced by 04-viewer/sync_plan.py)</p>
           </section>
 
-          <!-- TAB 5: ORIGINAL v1 TPMS PCB (189x128 KiCad) -->
-          <section id="tab-v1" hidden>
-            <h3>v1 TPMS Panel (189×128 KiCad STEP)</h3>
-            <div class="buttons" id="views"></div>
-            <h3>Color mode</h3>
-            <div class="buttons" id="colors"></div>
-            <label class="range">
-              Explode v1 PCB <output id="amount">0%</output>
-              <input type="range" id="explode" min="0" max="100" value="0" />
-            </label>
-            <div class="switches">
-              <label><input type="checkbox" id="xray" /> X-ray PCB</label>
-              <label><input type="checkbox" id="section" /> Section cut</label>
-              <label><input type="checkbox" id="spin" /> Turntable</label>
-              <label><input type="checkbox" id="show-all-btn" checked /> All parts visible</label>
-            </div>
-            <button class="reset" id="reset">Reset v1 view &amp; restore hidden parts</button>
-            <h3>v1 BOM Components (<span id="part-count">0</span>)</h3>
-            <input type="search" id="filter" placeholder="Filter by ESP32, CC1101, OLED, LED, U3..." />
-            <div id="bom-list"></div>
-          </section>
-
-          <!-- TAB 6: RENDERS, GERBERS & FIRMWARE -->
-          <section id="tab-docs" hidden>
-            <h3>KiCad 10 Ray-Traced v1 PCB Renders</h3>
+          <section id="renders" hidden>
+            <h3>KiCad ray-traced v1 PCB renders</h3>
             <div id="studio-list"></div>
-            <button class="reset" id="back-3d">← Return to Interactive 3-D</button>
-            <h3>Downloads &amp; Manufacturing Files</h3>
-            <div id="dl-list"></div>
-            <h3>v1 Hardware &amp; ESP32 Bring-Up Firmware</h3>
+            <button class="reset" id="back-3d">← Back to 3-D</button>
+            <h3>Downloads &amp; manufacturing files</h3>
+            <div id="dl-list" class="scroll-list tall"></div>
+            <h3>v1 hardware &amp; ESP32 bring-up firmware</h3>
             <dl id="hw-dl"></dl>
-            <dl id="fw-dl" style="margin-top:8px;"></dl>
+            <dl id="fw-dl" class="gap-top"></dl>
           </section>
 
-          <!-- TAB 7: LIVE RF BENCH (USRP B205mini TX + ESP32/E07-M1101D RX) -->
-          <section id="tab-rf" hidden>
-            <h3>ESP32 + E07-M1101D Serial</h3>
+          <section id="checklist" hidden>
+            <div class="chk-summary">
+              <div class="chk-summary-top">
+                <strong id="chk-count">0 / 0 done</strong>
+                <span id="chk-group-count" class="pill info"></span>
+              </div>
+              <div class="chk-bar"><i id="chk-prog-bar"></i></div>
+              <p class="muted" id="chk-prog-label"></p>
+              <div class="chk-toolbar">
+                <button class="hud-btn" id="chk-reset">Reset all checklists</button>
+              </div>
+            </div>
+            <div class="filter-pills" id="chk-subtabs">
+              <button class="active" data-chk="collect">Collect (<span id="chk-cnt-collect">0/0</span>)</button>
+              <button data-chk="buy">Buy (<span id="chk-cnt-buy">0/0</span>)</button>
+              <button data-chk="measure">Measure (<span id="chk-cnt-measure">0/0</span>)</button>
+              <button data-chk="bench">Bench tests (<span id="chk-cnt-bench">0/0</span>)</button>
+              <button data-chk="tools">Tools (<span id="chk-cnt-tools">0/0</span>)</button>
+              <button data-chk="steps">Build steps (<span id="chk-cnt-steps">0/0</span>)</button>
+            </div>
+            <div id="checklist-list"></div>
+          </section>
+
+          <section id="rf" hidden>
+            <h3>ESP32 + E07-M1101D serial</h3>
             <select id="rf-port-select" class="rf-input" aria-label="ESP32 Serial Port"></select>
-            <div class="buttons" style="margin-top:6px;">
+            <div class="buttons gap-top">
               <button id="rf-btn-connect" class="accent-btn">Connect</button>
               <button id="rf-btn-disconnect">Disconnect</button>
               <button id="rf-btn-reset">Reset ESP32</button>
@@ -339,12 +331,12 @@
             </div>
             <div id="rf-esp-status" class="card">Disconnected</div>
 
-            <h3>USRP B205mini Transmitter (315 MHz)</h3>
+            <h3>USRP B205mini transmitter (315 MHz)</h3>
             <div id="rf-usrp-status" class="card">Checking UHD...</div>
             <button id="rf-btn-probe" class="reset">Re-scan USRP (uhd_find_devices)</button>
 
-            <h3>Simulate TX Signal</h3>
-            <div id="rf-tx-presets" class="buttons" style="margin-bottom:6px;">
+            <h3>Simulate TX signal</h3>
+            <div id="rf-tx-presets" class="buttons gap-bottom">
               <button data-id="0x123456" data-psi="31.9" data-temp="77" data-flags="0x058F2001">FL 123456 · 31.9 psi</button>
               <button data-id="0xABCDEF" data-psi="35.0" data-temp="68" data-flags="0x058F2002">FR ABCDEF · 35.0 psi</button>
               <button data-id="0x2FC871" data-psi="33.0" data-temp="72" data-flags="0x058F2001">RL 2FC871 · 33.0 psi</button>
@@ -372,9 +364,9 @@
               <button id="rf-btn-tx" class="accent-btn">▶ Transmit Burst</button>
               <button id="rf-btn-clear">Clear Logs</button>
             </div>
-            <div id="rf-tx-msg" class="muted" style="margin-top:6px;"></div>
+            <div id="rf-tx-msg" class="muted gap-top"></div>
 
-            <h3>CC1101 Live Registers</h3>
+            <h3>CC1101 live registers</h3>
             <dl id="rf-regs-dl"></dl>
           </section>
         </div>

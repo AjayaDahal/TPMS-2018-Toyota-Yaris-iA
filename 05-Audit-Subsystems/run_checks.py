@@ -69,6 +69,28 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def stl_shape(p):
+    """A binary STL as a shape: its vertices (rounded to 0.1 µm), volume and area. Two files with the same shape can
+    still differ byte for byte: the mesh library splits flat faces into triangles differently on another machine
+    or version (seen 2026-12-04: Linux against the committed Windows files, the LED pods only)."""
+    import numpy as np
+    b = p.read_bytes()
+    n = struct.unpack_from("<I", b, 80)[0]
+    tri = np.frombuffer(b, dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]),
+                        count=n, offset=84)["v"].astype(np.float64)
+    verts = np.unique(np.round(tri.reshape(-1, 3) / 1e-4).astype(np.int64), axis=0)
+    cross = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    vol = float(np.sum(np.einsum("ij,ij->i", tri[:, 0], np.cross(tri[:, 1], tri[:, 2]))) / 6.0)
+    return verts, vol, float(0.5 * np.linalg.norm(cross, axis=1).sum())
+
+
+def same_shape(a, b):
+    import numpy as np
+    (va, vol_a, area_a), (vb, vol_b, area_b) = stl_shape(a), stl_shape(b)
+    return (va.shape == vb.shape and bool(np.all(va == vb)) and abs(vol_a - vol_b) <= 1e-3 + 1e-6 * abs(vol_a)
+            and abs(area_a - area_b) <= 1e-3 + 1e-6 * abs(area_a))
+
+
 def check_generator(tmp, script, report, label):
     """Run a printed-parts generator into tmp: its checks must pass and its outputs match the committed files."""
     try:
@@ -79,16 +101,29 @@ def check_generator(tmp, script, report, label):
     code, out = run([sys.executable, f"01-hardware/enclosure/{script}", "--out", str(out_dir)], timeout=900)
     checks = next((l for l in out.splitlines() if "checks passed" in l), "")
     committed = ROOT / "01-hardware" / "enclosure"
-    stale = [p.name for p in sorted((out_dir / "stl").glob("*.stl"))
-             if not (committed / "stl" / p.name).exists() or sha(p) != sha(committed / "stl" / p.name)]
+    stale, retriangulated = [], 0
+    for p in sorted((out_dir / "stl").glob("*.stl")):
+        old = committed / "stl" / p.name
+        if not old.exists():
+            stale.append(p.name)
+        elif sha(p) != sha(old):
+            if same_shape(p, old):          # the same solid, its flat faces cut into other triangles
+                retriangulated += 1
+            else:
+                stale.append(p.name)
     if not (out_dir / report).exists():
         return record(label, False, f"{script} wrote no {report}: " + out[-200:])
     new_rep = json.loads((out_dir / report).read_text(encoding="utf-8"))
     old_rep = json.loads((committed / report).read_text(encoding="utf-8"))
+    for rep_ in (new_rep, old_rep):         # triangle counts follow the triangulation, not the shape
+        for f in rep_.get("files", {}).values():
+            f.pop("triangles", None)
     if new_rep != old_rep:
         stale.append(report)
     ok = code == 0 and not stale
-    record(label, ok, checks.split("->")[0].strip() + ("; stale: " + ", ".join(stale) if stale else "; committed STLs match"))
+    record(label, ok, checks.split("->")[0].strip() + ("; stale: " + ", ".join(stale) if stale else
+                                                       "; committed STLs match" + (f" ({retriangulated} of them as "
+                                                       f"shapes: triangulated differently here)" if retriangulated else "")))
 
 
 def check_enclosure(tmp):
@@ -292,6 +327,77 @@ def check_carrier_outputs():
            "; ".join(problems) if problems else f"{len(want)} placements, {len(bom)} BOM lines, {len(names)} files in the zip")
 
 
+def check_carrier_variants():
+    """The carrier's assembly variants (same board, documented blocks left off): each block and variant passes the
+    netlist checks, the files in 03-manufacturing/v2_carrier/variants are up to date, and the checks' self-test
+    catches wrong depopulation lists."""
+    script = "01-hardware/v2/carrier/carrier_variants.py"
+    code, out = run([sys.executable, script, "--check"])
+    code2, out2 = run([sys.executable, script, "--selftest"])
+    last = out.splitlines()[-1] if out else ""
+    bad = [l for l in out.splitlines() if l.startswith("PROBLEM")]
+    record("v2 carrier assembly variants", code == 0 and code2 == 0,
+           ("; ".join(bad[:3]) if bad else last) + f"; self-test exit {code2}")
+
+
+def check_carrier_fab(tmp):
+    """What gets uploaded is what the committed board plots to: the Gerber and drill files in
+    03-manufacturing/v2_carrier/gerbers are a fresh export of tpms_v2_carrier.kicad_pcb (creation dates aside), the
+    zip holds exactly those files, the outline's outer edge is 100.0 x 100.0 mm and the job file says 2 layers."""
+    import zipfile
+    cli = kicad_cli()
+    if not cli:
+        return record("v2 carrier fab files are the board's", None, "kicad-cli not found")
+    name = "tpms_v2_carrier"
+    gdir = CARRIER_PROD / "gerbers"
+    out = pathlib.Path(tmp) / "carrier_fab"
+    out.mkdir()
+    shutil.copy(CARRIER / f"{name}.kicad_pcb", out / f"{name}.kicad_pcb")
+    shutil.copy(CARRIER / f"{name}.kicad_pro", out / f"{name}.kicad_pro")
+    plot = out / "gerbers"
+    plot.mkdir()
+    run(cli + ["pcb", "export", "gerbers", "-o", str(plot) + os.sep, "--layers",
+               "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts", "--subtract-soldermask",
+               f"{name}.kicad_pcb"], cwd=out, timeout=900)
+    run(cli + ["pcb", "export", "drill", "-o", str(plot) + os.sep, "--format", "excellon", "--excellon-units", "mm",
+               "--excellon-zeros-format", "decimal", "--excellon-oval-format", "alternate",
+               "--excellon-separate-th", "--generate-map", "--map-format", "gerberx2", f"{name}.kicad_pcb"],
+        cwd=out, timeout=900)
+
+    def body(p):
+        return [l for l in p.read_text(encoding="utf-8", errors="replace").splitlines()
+                if not re.search(r"CreationDate|Created by KiCad|DRILL file KiCad", l)]
+
+    problems = []
+    committed = sorted(p.name for p in gdir.iterdir())
+    fresh = sorted(p.name for p in plot.iterdir())
+    if committed != fresh:
+        problems.append(f"file sets differ: {sorted(set(committed) ^ set(fresh))[:4]}")
+    stale = [f for f in committed if f in fresh and body(gdir / f) != body(plot / f)]
+    if stale:
+        problems.append("not the board's plot: " + ", ".join(stale[:4]))
+    with zipfile.ZipFile(CARRIER_PROD / f"{name}_gerbers_jlcpcb.zip") as z:
+        members = sorted(z.namelist())
+        differ = [n for n in members if n in committed and z.read(n) != (gdir / n).read_bytes()]
+    if members != committed or differ:
+        problems.append(f"zip is not the gerbers folder: {sorted(set(members) ^ set(committed))[:4] or differ[:4]}")
+    edge = (gdir / f"{name}-Edge_Cuts.gm1").read_text(encoding="utf-8")
+    ap = re.search(r"%ADD10C,([\d.]+)\*%", edge)
+    xs = [int(v) / 1e6 for v in re.findall(r"X(-?\d+)Y-?\d+D0[12]", edge)]
+    ys = [int(v) / 1e6 for v in re.findall(r"X-?\d+Y(-?\d+)D0[12]", edge)]
+    size = (round(max(xs) - min(xs) + float(ap.group(1)), 3), round(max(ys) - min(ys) + float(ap.group(1)), 3)) \
+        if ap and xs and ys else None
+    if size != (100.0, 100.0):
+        problems.append(f"outline's outer edge is {size} mm, not 100.0 x 100.0")
+    job = json.loads((gdir / f"{name}-job.gbrjob").read_text(encoding="utf-8"))["GeneralSpecs"]
+    if job["LayerNumber"] != 2 or (job["Size"]["X"], job["Size"]["Y"]) != (100.0, 100.0):
+        problems.append(f"job file: {job['LayerNumber']} layers, {job['Size']}")
+    record("v2 carrier fab files are the board's", not problems,
+           "; ".join(problems) if problems else
+           f"{len(committed)} Gerber / drill files = a fresh plot of the board = the zip; outline {size[0]} x "
+           f"{size[1]} mm, {job['LayerNumber']} layers")
+
+
 DOC_FACTS = [   # counts quoted in prose, each group tied to a live result (audit PRJ-04: stale copies kept recurring)
     (r"\b(\d+) (?:host unit |host |v2 logic )checks\b", ("logic",)),
     (r"test_logic \((\d+) checks\)", ("logic",)),
@@ -384,9 +490,11 @@ def main():
             check_links()
         check_repo_hygiene()
         check_carrier_outputs()
+        check_carrier_variants()
         if "kicad" not in a.skip:
             check_kicad(tmp)
             check_carrier(tmp)
+            check_carrier_fab(tmp)
         if "docs" not in a.skip:
             check_doc_counts()
     width = max(len(n) for n, _, _ in RESULTS)

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { STLLoader } from "three/addons/STLLoader.js";
+import { cap } from "./facts.js";
 
 /**
  * v2 carrier PCB (100 x 100 x 1.6 mm, 2 layers) and the 3-D printed enclosure around it.
@@ -7,9 +8,9 @@ import { STLLoader } from "three/addons/STLLoader.js";
  * Units: metres. Z up = the PCB's parts side, which faces the enclosure lid. Origin at the PCB centre.
  * Zones follow the generated layout (01-hardware/v2/carrier/carrier_layout.py): template (x, y) in mm from the
  * top-left, parts side up -> viewer (x - 50, 50 - y). Each layer shows the real copper when the textures from
- * 04-viewer/make_pcb_textures.py are present (media/pcb/L1.png, L2.png), else a drawn sketch. The keep-outs
- * (fan zone, SMA strip, pin-free corners) come from 01-hardware/enclosure/make_enclosure.py, which also writes
- * the assembly STLs loaded here.
+ * 04-viewer/make_pcb_textures.py are present (media/pcb/L1.png, L2.png), else a drawn sketch. The keep-outs (fan
+ * zone, antenna plug and lead) and every fact about the enclosure are read from enclosure_report.json, written by
+ * 01-hardware/enclosure/make_enclosure.py with the assembly STLs loaded here.
  */
 
 const MM = 0.001;
@@ -24,7 +25,7 @@ function makeBox(w, d, h, color, metalness = 0.25, roughness = 0.45) {
 // fit-template rectangle (x, y, w, h) -> centre in viewer mm
 const centre = (x, y, w, h) => [x + w / 2 - 50, 50 - (y + h / 2)];
 
-// from carrier_layout.py (DEVKIT_BOARD, CC1101_BOARD, the buck macros, ANTENNA_KEEPOUT, FAN_ZONE, SMA_STRIP)
+// from carrier_layout.py (DEVKIT_BOARD, CC1101_BOARD, the buck macros, ANTENNA_KEEPOUT)
 const ZONES = {
   esp32: [0.2, 14.4, 28.3, 50.8],
   cc1101: [70.8, 53.6, 15, 30],
@@ -35,8 +36,6 @@ const ZONES = {
   j5: [55.5, 2.5, 30.5, 10],
   jst: [33.5, 93.4, 56.3, 6.4],
   io: [33, 70, 36, 23],
-  fan: [29, 30, 32, 32],
-  sma: [86, 28.5, 14, 12],
   antenna: [0.2, 14.4, 28.2, 5.9],
 };
 
@@ -59,11 +58,6 @@ function makeLayerTexture(layerIndex) {
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 6]);
     for (const k of ["esp32", "cc1101", "buck_pi", "buck_esp", "protect", "j1", "j5", "jst", "io"]) rectPx(ctx, ZONES[k]);
-    ctx.setLineDash([5, 4]);
-    ctx.strokeStyle = "#f87171";
-    rectPx(ctx, ZONES.fan);
-    rectPx(ctx, ZONES.sma);
-    for (const [x, y] of [[0, 0], [90, 0], [0, 90], [90, 90]]) rectPx(ctx, [x, y, 10, 10]);
     ctx.setLineDash([]);
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "bold 12px monospace";
@@ -77,9 +71,6 @@ function makeLayerTexture(layerIndex) {
     label("J5 5V", "j5");
     label("JST-GH", "jst");
     label("optos + drivers", "io");
-    ctx.fillStyle = "#fca5a5";
-    ctx.fillText("FAN ≤ 6 mm", 29 * PX + 6, 62 * PX - 6);
-    ctx.fillText("SMA", 86 * PX + 10, 28.5 * PX + 36);
     ctx.fillStyle = "#facc15";
     ctx.fillText("run 04-viewer/make_pcb_textures.py for the real copper", 20, 505);
   } else {
@@ -112,13 +103,15 @@ function stlGeometry(buffer) {
   return geo;
 }
 
-export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = null) {
+export function createPcb6Scene(parentGroup, stackupMeta, enclosureMeta, enc, F) {
+  const hw = enc.hardware, P = enc.parameters, pc = enc.pcb_constraints, pi = enc.raspberry_pi;
   const group = new THREE.Group();
   parentGroup.add(group);
 
   const grid = new THREE.GridHelper(0.24, 24, 0x334155, 0x1b2434);
   grid.rotation.x = Math.PI / 2;
   grid.position.z = -0.028;
+  grid.userData.noClip = true;
   group.add(grid);
 
   const pickables = [];
@@ -127,7 +120,7 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
 
   const defaultLayers = [
     { id: "layer_L1", label: "L1 parts side (faces the lid)", z: 0.78, explodeZ: 12, role: "Parts, the high-current straps, signals, power and GND pours (1 oz copper)." },
-    { id: "layer_L2", label: "L2 underside (faces the Pi)", z: -0.78, explodeZ: -12, role: "Signals, power pours under the bucks and the 12 V chain stitched to L1, and GND pour (1 oz copper); pins ≤ 2.5 mm, 3 mm air gap to the Pi." },
+    { id: "layer_L2", label: "L2 underside (faces the Pi)", z: -0.78, explodeZ: -12, role: "Signals, power pours under the bucks and the 12 V chain stitched to L1, and GND pour (1 oz copper)" + `; pins ≤ ${pc.pins_below_mm} mm, ${P.AIR_GAP} mm air gap to the Pi.` },
   ];
 
   defaultLayers.forEach((ld, idx) => {
@@ -138,7 +131,7 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
     });
     loadLayerImage(idx, mat);
     const thickness = 0.28;
-    const geo = new THREE.BoxGeometry(100 * MM, 100 * MM, thickness * MM);
+    const geo = new THREE.BoxGeometry(P.PCB_W * MM, P.PCB_W * MM, thickness * MM);
     if (idx === 1) {
       // The textures are drawn from the parts side, so both layers line up in the exploded stack. Seen from below, the
       // real underside is the mirror image of that drawing, so u is flipped on the box's bottom face (vertices 20-23):
@@ -158,7 +151,7 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
       title: ld.label,
       category: "2-layer stackup",
       source: "JLCPCB 2-layer (HASL)",
-      location: `Layer ${idx + 1} of 2 · 100.0 × 100.0 × 1.6 mm FR-4`,
+      location: `Layer ${idx + 1} of ${defaultLayers.length} · ${F.pcb} FR-4`,
       mount: "JLCPCB 2-layer FR-4, 1.6 mm, 1 oz copper both sides, lead-free HASL, tented vias (0.60/0.30 mm, zero small-hole fee). Thermal reliefs on every through-hole pad (hand soldering).",
       wiring: (stackupMeta[idx] && stackupMeta[idx].role) || ld.role,
     });
@@ -198,7 +191,7 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
     id: "p6_esp32", zone: ZONES.esp32, h: 15.5, color: 0x1e293b, subsystem: "rf_mcu", opacity: 0.85,
     title: "A1: ESP32 DevKit (30-pin) on two 1×15 sockets",
     category: "Real-time µC", source: "INVENTORY (2 in the lab)",
-    mount: "Female headers, ~15.5 mm with the module (16 mm budget). The footprint carries both row spacings (0.9\" and 1.0\", marked): solder the socket that matches your DevKit. Antenna end toward the top edge (silkscreen ESP32 ANTENNA END, no copper under it on any layer); USB end toward J1, reachable for a 90° lead with the lid off.",
+    mount: `Female headers, ~15.5 mm with the module (${pc.max_part_height_mm} mm budget). ` + "The footprint carries both row spacings (0.9\" and 1.0\", marked): solder the socket that matches your DevKit. Antenna end toward the top edge (silkscreen ESP32 ANTENNA END, no copper under it on any layer); USB end toward J1, reachable for a 90° lead with the lid off.",
     wiring: "Pins from 02-firmware/v2/include/pins_v2.h, checked against the board's netlist by check_pinmap.py: CC1101 5/18/19/23/34/35 and I2C 21/22, buzzer 13, button 4 as on v1; blinkers 36/39 (polled); ACC 32; GPS 33/27; Pi UART 16/17; PI_INHIBIT 26; rail-up sense 15; LEDs 25/14; GPIO12 and 2 unconnected. Every signal passes a series resistor beside its pin (a cut point for rework).",
     decorate: (g, pid) => {
       const shield = makeBox(18, 16, 3.2, 0xcbd5e1, 0.85, 0.22);
@@ -216,7 +209,7 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
     title: "A2: CC1101 315 MHz module on a 2 × 4 socket",
     category: "TPMS radio", source: "BUY the 315 MHz-tuned module (~$3)",
     mount: "Stands 11 mm over the board with parts underneath (the 3.3 V LDO and its capacitors). SMA end toward the top (silkscreen CC1101: SMA END): the 2 × 4 is symmetric, so turned round it would swap power pins. J10 (not fitted) is a breakout for a module with another pinout.",
-    wiring: "VSPI 18/19/23 through 1 kΩ, CS 5 through 1 kΩ, GDO0 34, GDO2 35: the v1 driver and decoder are reused. 3V3_RF behind a ferrite. Its SMA → 10 cm RG316 → bulkhead in the enclosure wall → 30 cm RG316 → whip away from the Pi.",
+    wiring: "VSPI 18/19/23 through 1 kΩ, CS 5 through 1 kΩ, GDO0 34, GDO2 35: the v1 driver and decoder are reused. 3V3_RF behind a ferrite." + ` Antenna: ${hw.antenna}.`,
     decorate: (g, pid, w, d) => {
       const sma = new THREE.Mesh(
         new THREE.CylinderGeometry(3.2 * MM, 3.2 * MM, 9 * MM, 16),
@@ -240,16 +233,16 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
     id: "p6_buck_esp", zone: ZONES.buck_esp, h: 4.5, color: 0xf59e0b, subsystem: "power_io",
     title: "U301: 5V_ESP buck — TPS54560B, 5.17 V / 1 A, 485 kHz; XC6206 → 3V3",
     category: "Power", source: "JLCPCB assembly",
-    mount: "Same power stage as the Pi buck, in the fan zone (≤ 6 mm tall). Its 12 V feed is a strap from the bus around the Pi buck.",
+    mount: `Same power stage as the Pi buck, in the fan zone (≤ ${P.FAN_ZONE_H} mm tall). ` + "Its 12 V feed is a strap from the bus around the Pi buck.",
     wiring: "5V_ESP → the DevKit's VIN through an SS14 (a USB-powered DevKit can't back-feed the board), the GPS (PTC), the door LEDs and the lid fan; XC6206 → 3V3 for the I2C parts; ferrite → 3V3_RF for the CC1101. Remove R301 to isolate it, J12 takes a module's 5 V.",
   });
 
   addPart({
     id: "p6_protect", zone: ZONES.protect, h: 7.7, color: 0xdc2626, subsystem: "power_io",
-    title: "12 V in: 4 A fuse, SMCJ24CA, SUD50P06-15 (−60 V), π filter, 10 mΩ shunt + INA226 (0x40)",
+    title: "12 V in: 4 A fuse, SMCJ22CA, SUD50P06-15 (−60 V) + latching over-voltage disconnect, π filter, 10 mΩ shunt + INA226 (0x40)",
     category: "12 V protection", source: "JLCPCB assembly",
     mount: "Under the DevKit's USB end, all on 2 mm straps; the 47 µF / 50 V electrolytic damps the π filter.",
-    wiring: "SMCJ24CA: 26.7 V minimum breakdown (survives a 24 V jump start), 38.9 V clamp; every part after it takes ≥ 40 V. The P-MOSFET blocks reverse battery (gate at −5 V, −16 V at the clamp). If it ever dies open, bridge its tab to pin 3.",
+    wiring: "SMCJ22CA clamps ≤ 35.5 V; every part after it takes ≥ 40 V. The P-MOSFET blocks reverse battery; a back-to-back SUD50P06-15 pair (Q102) disconnects on over-voltage and stays latched off until the next key cycle (carrier README, 12 V in).",
   });
 
   addPart({
@@ -286,36 +279,41 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
 
   // Keep-outs from the enclosure generator
   const keepMat = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.16, depthWrite: false });
-  const addKeep = (id, zone, h, color, title, wiring) => {
-    const [x, y] = centre(...zone);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(zone[2] * MM, zone[3] * MM, h * MM), keepMat(color));
-    m.position.set(x * MM, y * MM, (0.92 + h / 2) * MM);
-    m.userData.pickId = id;
-    m.userData.lowPriority = true;  // a volume around parts: a click on a part inside it selects the part
-    group.add(m);
-    pickables.push({ id, mesh: m, title, category: "Enclosure keep-out", source: "make_enclosure.py",
-      location: `Template zone (${zone[0]}, ${zone[1]}) · ${zone[2]}×${zone[3]} mm`, mount: "Rule for the KiCad layout (gate G7).", wiring });
+  const addKeep = (id, zones, h, color, title, wiring) => {
+    const meshes = zones.map((zone) => {
+      const [x, y] = centre(...zone);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(zone[2] * MM, zone[3] * MM, h * MM), keepMat(color));
+      m.position.set(x * MM, y * MM, (0.92 + h / 2) * MM);
+      m.userData.pickId = id;
+      m.userData.lowPriority = true;  // a volume around parts: a click on a part inside it selects the part
+      group.add(m);
+      return m;
+    });
+    pickables.push({ id, mesh: meshes[0], title, category: "Enclosure keep-out", source: "make_enclosure.py",
+      location: zones.map((z) => `Template zone (${z[0]}, ${z[1]}) · ${z[2]}×${z[3]} mm`).join(" + "),
+      mount: "Rule for the KiCad layout (gate G7).", wiring });
   };
-  addKeep("keep_fan", ZONES.fan, 6, 0xef4444, "Fan zone: parts ≤ 6 mm", "The 30 mm lid fan sits 7.5 mm above the board here, blowing out through the lid.");
-  addKeep("keep_sma", ZONES.sma, 16, 0xef4444, "SMA bulkhead strip: no parts", "The antenna bulkhead and its nut reach 9 mm into the box from the wall on this side.");
+  const ko = F.keepouts;
+  addKeep("keep_fan", [ko.fan.zone], ko.fan.height, 0xef4444, `Fan zone: parts ≤ ${ko.fan.height} mm`,
+    `${cap(pc.fan_zone)}. ${cap(pc.fan_screws)}. The fan's underside is ${enc.pcb_bay_mm.fan.under_fan} mm above the board. ${cap(hw.fan)}.`);
+  addKeep("keep_ant", ko.antenna.zones, ko.antenna.height, 0xef4444, `Antenna plug and lead: parts ≤ ${ko.antenna.height} mm`,
+    `${cap(pc.sma_strip)}. ${cap(hw.antenna)}.`);
 
   // ---------------- printed enclosure (STLs from 01-hardware/enclosure) ----------------
   const mountStackGroup = new THREE.Group();
   const stackTiers = [];
   const ENC = {
-    bezel: { color: 0x1f2937, opacity: 1, explode: -40, title: "Bezel (print face down)", mount: "The display hangs by its four ears on four bosses (M3 × 6 from behind). The lip covers the outer 2 mm of the glass, 0.3 mm clear of it. Intake slots (2.5 mm) beside the screen; 2 mm top / bottom walls keep it as tall as the opening. 6 × M3 × 10 from the back of the plate." },
-    housing: { color: 0x475569, opacity: 0.55, explode: 0, title: "Housing: plate + rear box (print plate down)", mount: "The plate sits 0.4 mm behind the display's back parts, with three intake windows and a cable slot for the display's leads. The box holds the Pi on 4 posts (58 × 49) and this PCB on 4 more (92 × 92). USB/Ethernet window with the display-lead slot above it, SMA bulkhead, AMPS 30 × 38 M4 nuts, 2 mm bumps so air leaves round the plate." },
-    lid: { color: 0x64748b, opacity: 0.5, explode: 40, title: "Lid with the 30 mm fan (print outside down)", mount: "The inventory fan blows out through a 2.5 mm bar grille; cable exit with a split grommet; locating rim; 4 × M3 into the ears." },
-    display: { color: 0x0b1a3a, opacity: 1, explode: -28, title: "SunFounder TS-7 7\" display (dummy)", mount: "1024 × 600 IPS, readable from any angle: mounted the normal way up. HDMI and micro-USB sockets on the back at its right edge. Board ~165.3 × 124.4 mm over its ears: measure it first (SunFounder lists 121)." },
-    cables: { color: 0xf97316, opacity: 1, explode: -28, title: "Display plugs and leads (dummy)", mount: "Straight HDMI-A FPC adapter (flat cable folded up over it) and a 90° micro-USB plug (lead upward), rising to the plate's cable slot; then into the pocket and into the box above the USB window." },
-    pi: { color: 0x15803d, opacity: 1, explode: -14, title: "Raspberry Pi 4 + its plugs (dummy)", mount: "On 4 posts behind the plate, ports to the driver's right (window in the box wall), HDMI / USB-C edge on top: micro-HDMI adapter in HDMI0, 90° USB-C pigtail. GPIO plugs 90° / low profile." },
-    fan: { color: 0x111827, opacity: 1, explode: 40, title: "30 mm fan (dummy)", mount: "Under the lid, over the PCB's fan zone." },
-    pcb_parts: { color: 0xf59e0b, opacity: 0.12, explode: 0, title: "PCB part-height budget (16 mm, 6 mm under the fan)", mount: "From the enclosure generator; the KiCad layout must stay inside it." },
+    bezel: { color: 0x1f2937, opacity: 1, explode: -40, title: "Bezel (print face down)", mount: `The display hangs by its four ears on four bosses: ${hw.display_to_bezel}. The lip covers the outer ${P.LIP_COVER} mm of the glass, ${P.LIP_GAP} mm clear of it. Intake slots (${P.SLOT_W} mm) beside the screen; ${P.BEZEL_TB} mm top / bottom walls keep it as tall as the opening. ${cap(hw.bezel_to_plate)}.` },
+    housing: { color: 0x475569, opacity: 0.55, explode: 0, title: "Housing: plate + rear box (print plate down)", mount: `The plate sits ${P.BACK_CLR} mm behind the display's back parts, with three intake windows and a cable slot for the display's leads. The box holds the Pi on 4 posts (${hw.pi_to_posts}) and this PCB on 4 more (${hw.pcb_to_posts}). Openings: ${F.openings}. ${cap(hw.amps)}.` },
+    lid: { color: 0x64748b, opacity: 0.5, explode: 40, title: `Lid with the ${P.FAN} mm fan (print outside down)`, mount: `${cap(hw.fan)}. Cable exit with a split grommet; locating rim; a tongue that closes the antenna notch. ${cap(hw.lid_to_box)}.` },
+    display: { color: 0x0b1a3a, opacity: 1, explode: -28, title: `${enc.display.split(" (")[0]} (dummy)`, mount: `${enc.display}, mounted ${enc.mount}. HDMI and micro-USB sockets on the back at its right edge. Board taken as ${F.board} over its ears: measure it first and print the gauge (SunFounder lists 121 mm tall).` },
+    cables: { color: 0xf97316, opacity: 1, explode: -28, title: "Display plugs and leads (dummy)", mount: `Straight HDMI-A FPC adapter (flat cable folded up over it) and a 90° micro-USB plug (lead upward). Cable slot: ${enc.display_mount.cable_slot}.` },
+    pi: { color: 0x15803d, opacity: 1, explode: -14, title: "Raspberry Pi 4 + its plugs (dummy)", mount: `On 4 posts behind the plate, ports to the ${enc.ports_face}: ${F.jacks}. HDMI / USB-C edge on top: micro-HDMI adapter in ${pi.hdmi_port}, 90° USB-C pigtail, the 40-pin ribbon's IDC on the GPIO header. Micro-SD: ${pi.sd_card}.` },
+    fan: { color: 0x111827, opacity: 1, explode: 40, title: `${P.FAN} mm fan (dummy)`, mount: `Under the lid, over the PCB's fan zone. ${cap(hw.fan)}.` },
+    pcb_parts: { color: 0xf59e0b, opacity: 0.12, explode: 0, title: `PCB part-height budget (${pc.max_part_height_mm} mm, ${P.FAN_ZONE_H} mm under the fan)`, mount: "From the enclosure generator; the KiCad layout must stay inside it." },
   };
-  const encInfo = enclosureMeta
-    ? `${enclosureMeta.overall_mm.width} × ${enclosureMeta.overall_mm.height} × ${enclosureMeta.overall_mm.depth} mm overall · ${enclosureMeta.checks.passed}/${enclosureMeta.checks.total} fit checks pass`
-    : "";
-  const loading = (enclosureMeta?.assembly || []).filter((a) => ENC[a.name]).map(async (a) => {
+  const encInfo = `${F.overall} overall · ${F.gates.enclosure.passed}/${F.gates.enclosure.total} fit checks pass`;
+  const loading = enclosureMeta.assembly.filter((a) => ENC[a.name]).map(async (a) => {
     try {
       const res = await fetch(a.file, { cache: "no-store" });
       if (!res.ok) throw new Error(`${res.status}`);
@@ -328,17 +326,22 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
       const mesh = new THREE.Mesh(geo, mat);
       mesh.userData.pickId = `enc_${a.name}`;
       mountStackGroup.add(mesh);
-      stackTiers.push({ obj: mesh, baseZ: 0, explodeZ: spec.explode });
+      stackTiers.push({ obj: mesh, baseZ: 0, explodeZ: spec.explode, opacity: spec.opacity });
       pickables.push({ id: `enc_${a.name}`, mesh, title: spec.title, category: "Printed enclosure", source: "01-hardware/enclosure",
         location: encInfo, mount: spec.mount, wiring: a.label });
     } catch (err) {
       console.warn(`enclosure part ${a.name} not loaded (${err.message}); run make_enclosure.py`);
     }
   });
-  Promise.all(loading).then(() => setExplode(currentExplode));
+  const ready = Promise.all(loading).then(() => {
+    setExplode(currentExplode);
+    setXray(xrayOn);
+  });
 
   const SUB_COLORS = { pcb: 0x059669, rf_mcu: 0x2563eb, power_io: 0xf59e0b, signals: 0x38bdf8, ui: 0xe879f9 };
   let currentExplode = 0;
+  let xrayOn = false;
+  let stackOn = false;
 
   function setExplode(amount01) {
     currentExplode = amount01;
@@ -351,6 +354,7 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
     // detached when hidden, so hidden parts can't be picked
     if (on && !mountStackGroup.parent) group.add(mountStackGroup);
     if (!on && mountStackGroup.parent) group.remove(mountStackGroup);
+    stackOn = on;
     grid.position.z = on ? -0.075 : -0.028;
   }
 
@@ -365,13 +369,25 @@ export function createPcb6Scene(parentGroup, stackupMeta = [], enclosureMeta = n
     }
   }
 
+  // X-ray: the copper layers and the printed shells turn see-through
   function setXray(on) {
+    xrayOn = on;
     for (const l of layerMeshes) {
       l.mat.transparent = on;
       l.mat.opacity = on ? 0.42 : 1.0;
       l.mat.needsUpdate = true;
     }
+    for (const t of stackTiers) {
+      const m = t.obj.material;
+      m.opacity = on ? Math.min(t.opacity, 0.22) : t.opacity;
+      m.transparent = m.opacity < 1;
+      m.depthWrite = m.opacity >= 0.5;
+      m.needsUpdate = true;
+    }
   }
 
-  return { group, pickables, layerMeshes, setExplode, setMountStackVisible, setLayerVisible, setColorMode, setXray };
+  return {
+    group, pickables, layerMeshes, setExplode, setMountStackVisible, setLayerVisible, setColorMode, setXray, ready,
+    get stackVisible() { return stackOn; },
+  };
 }

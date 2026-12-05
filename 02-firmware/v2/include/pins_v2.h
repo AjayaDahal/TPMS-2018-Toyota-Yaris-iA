@@ -35,7 +35,12 @@ constexpr int PIN_CC_GDO2 = 35;     // [in,v1]   carrier sense
 // I2C (same pins as v1, 4.7 k pull-ups): TMP75 board temperature (LM75 compatible, 0x48), TCA9534 I/O expander
 // (0x20: P0 AUX input, P1 fan, P2 the Pi's I2C-enable line: input only), INA226 monitors 0x40 (12 V in) and 0x41
 // (5V_PI), optional VL6180X. The Pi joins this bus through J6 (its I2C6) while it drives GPIO18 high; the ESP32 owns
-// the bus and hands it over only on request (README, "The I2C bus is shared")
+// the bus and hands it over only on request (README, "The I2C bus is shared").
+// Expander set-up (carrier audit PCB-54): P0 and P2 stay inputs; P1 is the fan (leave it an input to keep the fan
+// on, drive it low to stop it); P3-P7 reach only the unfitted header J9 and the TCA9534 has no pull-ups, so
+// configure them as outputs driving low at start-up, or they float. Every I2C part is optional: the `lite`
+// assembly variant fits none of them except, if you solder it, the TMP75 (01-hardware/v2/carrier/carrier_variants.py),
+// so the application must treat a missing device as "not fitted", not as a fault.
 constexpr int PIN_I2C_SDA = 21;     // [io,v1]
 constexpr int PIN_I2C_SCL = 22;     // [io,v1]
 

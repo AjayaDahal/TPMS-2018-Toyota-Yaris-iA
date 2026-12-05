@@ -6,7 +6,7 @@
 	(paper "A2")
 	(title_block
 		(title "TPMS v2 carrier (ESP32 + CC1101 + Pi power)")
-		(date "2026-11-29")
+		(date "2026-12-03")
 		(rev "A")
 		(company "Ajaya Dahal")
 		(comment 1 "100 x 100 mm, 2 layers, JLCPCB Economic PCBA + hand-soldered sockets & power parts")
@@ -4318,7 +4318,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Reference_Voltage:TL431DBZ"
+		(symbol "Reference_Voltage:TL432DBZ"
 			(pin_numbers
 				(hide yes)
 			)
@@ -4340,7 +4340,7 @@
 					)
 				)
 			)
-			(property "Value" "TL431DBZ"
+			(property "Value" "TL432DBZ"
 				(at 0 -2.54 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4351,7 +4351,7 @@
 				)
 			)
 			(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-				(at 0 -4.826 0)
+				(at 0 -4.318 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -4363,7 +4363,7 @@
 				)
 			)
 			(property "Datasheet" "http://www.ti.com/lit/ds/symlink/tl431.pdf"
-				(at 1.778 -9.144 0)
+				(at 0.762 -6.096 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -4375,7 +4375,7 @@
 				)
 			)
 			(property "Description" "Shunt Regulator, SOT-23"
-				(at 0 -7.112 0)
+				(at 0 -7.874 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
@@ -4407,7 +4407,7 @@
 					)
 				)
 			)
-			(symbol "TL431DBZ_0_1"
+			(symbol "TL432DBZ_0_1"
 				(polyline
 					(pts
 						(xy -1.27 0)
@@ -4453,24 +4453,11 @@
 					)
 				)
 			)
-			(symbol "TL431DBZ_1_1"
-				(polyline
-					(pts
-						(xy 0 1.27)
-						(xy 0 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
+			(symbol "TL432DBZ_1_1"
 				(pin passive line
-					(at 2.54 0 180)
-					(length 1.27)
-					(name "K"
+					(at 0 2.54 270)
+					(length 2.54)
+					(name "REF"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4486,9 +4473,9 @@
 					)
 				)
 				(pin passive line
-					(at 0 2.54 270)
+					(at 2.54 0 180)
 					(length 1.27)
-					(name "REF"
+					(name "K"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -9706,7 +9693,7 @@
 				)
 			)
 		)
-		(property "Value" "4.7k"
+		(property "Value" "330"
 			(at 142.24 74.93 0)
 			(effects
 				(font
@@ -9741,7 +9728,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C23162"
+		(property "LCSC" "C23138"
 			(at 142.24 74.93 0)
 			(hide yes)
 			(effects
@@ -9750,7 +9737,7 @@
 				)
 			)
 		)
-		(property "Notes" "OVP trigger pull-up; 4.7k rejects CJ431 sub-threshold bias"
+		(property "Notes" "OVP trigger pull-up: shunts both CJ431s' pre-threshold cathode bias (the latch fires at 1.4-2.1 mA)"
 			(at 142.24 74.93 0)
 			(hide yes)
 			(effects
@@ -10008,7 +9995,7 @@
 				)
 			)
 		)
-		(property "Value" "330"
+		(property "Value" "1k"
 			(at 68.58 107.95 0)
 			(effects
 				(font
@@ -10043,7 +10030,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C23138"
+		(property "LCSC" "C21190"
 			(at 68.58 107.95 0)
 			(hide yes)
 			(effects
@@ -10052,7 +10039,7 @@
 				)
 			)
 		)
-		(property "Notes" "Wired-OR sense input from 5V_PI / 5V_ESP CJ431 supervisors"
+		(property "Notes" "Wired-OR sense input from the 5V_PI / 5V_ESP CJ431 supervisors: 7-9 mA trip current at 12-14.4 V"
 			(at 68.58 107.95 0)
 			(hide yes)
 			(effects
@@ -11586,7 +11573,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "2.2k"
 			(at 58.42 177.8 0)
 			(effects
 				(font
@@ -11621,7 +11608,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C17520"
 			(at 58.42 177.8 0)
 			(hide yes)
 			(effects
@@ -11630,7 +11617,7 @@
 				)
 			)
 		)
-		(property "Notes" "Latch hold current limit (< 60 mW at 35.5 V TVS clamp)"
+		(property "Notes" "Latch hold current: 5-6 mA holds the latch from 7 V up, below the bucks' 8.0 V start (73 mW at 14.4 V)"
 			(at 58.42 177.8 0)
 			(hide yes)
 			(effects
@@ -14797,7 +14784,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Reference_Voltage:TL431DBZ")
+		(lib_id "Reference_Voltage:TL432DBZ")
 		(at 26.67 248.92 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -14822,7 +14809,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 26.67 253.746 0)
+			(at 26.67 253.238 0)
 			(hide yes)
 			(effects
 				(font
@@ -14832,7 +14819,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 28.448 258.064 0)
+			(at 27.432 255.016 0)
 			(hide yes)
 			(effects
 				(font
@@ -14842,7 +14829,7 @@
 			)
 		)
 		(property "Description" "Shunt Regulator, SOT-23"
-			(at 26.67 256.032 0)
+			(at 26.67 256.794 0)
 			(hide yes)
 			(effects
 				(font
@@ -14868,7 +14855,7 @@
 				)
 			)
 		)
-		(property "Notes" "5V_PI OVP supervisor: trips at 2.495 x (1 + 10k/7.5k) + Iref x 10k = 5.84 V (5.71-5.98 V worst case)"
+		(property "Notes" "5V_PI OVP supervisor: trips at ~2.49 V x (1 + 10k/7.5k) + Iref x 10k = 5.83 V (5.63-6.02 V worst case)"
 			(at 26.67 248.92 0)
 			(hide yes)
 			(effects
@@ -14897,39 +14884,6 @@
 	)
 	(wire
 		(pts
-			(xy 29.21 248.92)
-			(xy 31.75 248.92)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "482cbe03-e322-548f-8de8-afdc04551dab")
-	)
-	(global_label "OVP_K"
-		(shape passive)
-		(at 31.75 248.92 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "a828f013-e4cf-5600-ab83-b7285631a1d2")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 31.75 248.92 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(wire
-		(pts
 			(xy 26.67 246.38)
 			(xy 26.67 243.84)
 		)
@@ -14952,6 +14906,39 @@
 		(uuid "7202347f-1d56-5251-b2e9-1161d8e38cf9")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 26.67 243.84 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 29.21 248.92)
+			(xy 31.75 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "482cbe03-e322-548f-8de8-afdc04551dab")
+	)
+	(global_label "OVP_K"
+		(shape passive)
+		(at 31.75 248.92 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a828f013-e4cf-5600-ab83-b7285631a1d2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 31.75 248.92 0)
 			(hide yes)
 			(effects
 				(font
@@ -15038,7 +15025,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Reference_Voltage:TL431DBZ")
+		(lib_id "Reference_Voltage:TL432DBZ")
 		(at 49.53 250.19 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -15063,7 +15050,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 49.53 255.016 0)
+			(at 49.53 254.508 0)
 			(hide yes)
 			(effects
 				(font
@@ -15073,7 +15060,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 51.308 259.334 0)
+			(at 50.292 256.286 0)
 			(hide yes)
 			(effects
 				(font
@@ -15083,7 +15070,7 @@
 			)
 		)
 		(property "Description" "Shunt Regulator, SOT-23"
-			(at 49.53 257.302 0)
+			(at 49.53 258.064 0)
 			(hide yes)
 			(effects
 				(font
@@ -15109,7 +15096,7 @@
 				)
 			)
 		)
-		(property "Notes" "5V_ESP OVP supervisor: trips at 2.495 x (1 + 10k/7.5k) + Iref x 10k = 5.84 V (5.71-5.98 V worst case)"
+		(property "Notes" "5V_ESP OVP supervisor: trips at ~2.49 V x (1 + 10k/7.5k) + Iref x 10k = 5.83 V (5.63-6.02 V worst case)"
 			(at 49.53 250.19 0)
 			(hide yes)
 			(effects
@@ -15138,39 +15125,6 @@
 	)
 	(wire
 		(pts
-			(xy 52.07 250.19)
-			(xy 54.61 250.19)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6fa204a0-6938-5ba2-982c-726915d7bab2")
-	)
-	(global_label "OVP_K"
-		(shape passive)
-		(at 54.61 250.19 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "bc25795f-ccd2-52d8-9697-b0ef763d1fe6")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 54.61 250.19 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(wire
-		(pts
 			(xy 49.53 247.65)
 			(xy 49.53 245.11)
 		)
@@ -15193,6 +15147,39 @@
 		(uuid "76d610b0-7ef7-5b89-85c5-e89362517ba8")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 49.53 245.11 90)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 52.07 250.19)
+			(xy 54.61 250.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6fa204a0-6938-5ba2-982c-726915d7bab2")
+	)
+	(global_label "OVP_K"
+		(shape passive)
+		(at 54.61 250.19 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bc25795f-ccd2-52d8-9697-b0ef763d1fe6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 54.61 250.19 0)
 			(hide yes)
 			(effects
 				(font
@@ -22107,7 +22094,7 @@
 				)
 			)
 		)
-		(property "Notes" "OVP divider: worst-case trip 5.71 V clears the 5.31 V worst-case rail + 0.21 V load-release overshoot; 10k keeps CJ431 Iref (4 uA max) error < 40 mV"
+		(property "Notes" "OVP divider: worst-case trip 5.63 V clears the 5.31 V worst-case rail + 0.21 V load-release overshoot; 10k keeps CJ431 Iref (4 uA max) error < 40 mV"
 			(at 82.55 355.6 0)
 			(hide yes)
 			(effects

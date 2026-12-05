@@ -128,7 +128,7 @@ def main() -> int:
             "power": "12 V ACC → PTC 0.75A + SS34 + SMAJ22CA TVS → TRACO TSR 1-2450 (5V) → AMS1117-3.3 (3.3V)",
             "sensors": "4× GM / Schrader EG53MA4 315 MHz wheel sensors",
             "usb_holes": "2× Ø25.8 mm panel-mount USB 3.0 passthrough cutouts",
-            "status": "READY TO ORDER (JLCPCB Gerbers + 1:1 car fit verified)",
+            "status": "READY TO ORDER AFTER ONE FIX (the regulator's heatsink pour, audit V1-01); 1:1 car fit verified",
         },
         "firmware": {
             "framework": "PlatformIO (ESP32 Arduino / bringup)",

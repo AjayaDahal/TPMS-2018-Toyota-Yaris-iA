@@ -67,8 +67,8 @@
       ],
       "pilots": [
         [
-          -14.34,
-          -18.15
+          -12.84,
+          -19.65
         ],
         [
           17.16,
@@ -84,8 +84,8 @@
     "below_cap_mm": 33.2,
     "cap_holes": {
       "cable": "Ø21 mm (step drill), where the channel meets the cap: 19.2 × 19.8 mm",
-      "screws": "2 × Ø3.4 mm, 42.5 mm apart",
-      "screw": "2 × M3 × 12 pan head from inside the mirror into the pod's pilots, plus 3M 5952 VHB",
+      "screws": "2 × Ø3.4 mm, 42.4 mm apart",
+      "screw": "2 × M3 × 12 pan head from inside the mirror into the pod's M3 × 5.7 heat-set inserts, plus 3M 5952 VHB on a primed cap",
       "guide": "print_cam_drill_guide.stl, the arrow points rearward and its flat side faces the car"
     },
     "camera": {
@@ -95,7 +95,8 @@
       "body_l": 30.0,
       "plug_pass_d": 18.0
     },
-    "set_screw": "M3 × 6 set screw (or M3 × 8 with a dab of RTV under its head) against the body; then a bead of neutral-cure RTV round the lip"
+    "set_screw": "M3 × 8 set screw (headless) against the body, through an M3 × 5.7 heat-set insert at the bottom of a Ø6.5 recess; fill the recess with neutral-cure RTV, then a bead of it round the lip",
+    "inserts": "3 per pod: 2 at the cap face, 1 for the set screw (M3 × 5.7, CNC Kitchen / ruthex RX-M3x5.7)"
   },
   "led_pods": {
     "left": {
@@ -133,14 +134,14 @@
       ],
       "tilt_from_sail_deg": 46.1,
       "led_tip_mm": [
-        -2.82,
-        1.55,
-        8.27
+        -2.84,
+        1.56,
+        8.3
       ],
       "size_mm": [
-        20.6,
-        18.0,
-        14.1
+        20.7,
+        18.1,
+        14.2
       ]
     },
     "right": {
@@ -178,13 +179,13 @@
       ],
       "tilt_from_sail_deg": 20.0,
       "led_tip_mm": [
-        0.5,
-        1.0,
-        8.98
+        0.51,
+        1.01,
+        9.0
       ],
       "size_mm": [
-        15.3,
-        16.8,
+        15.4,
+        16.9,
         13.6
       ]
     }
@@ -219,13 +220,22 @@
     "CHANNEL_SLOPE": 60.0,
     "TEAR": 40.0,
     "SET_SCREW_AT": 8.0,
+    "SET_SCREW_L": 8.0,
+    "SET_CBORE_D": 6.5,
+    "USE_INSERTS": 1.0,
+    "INSERT": [
+      4.0,
+      5.7,
+      1.6
+    ],
     "PILOT_D": 2.6,
+    "SET_PILOT_D": 2.8,
     "PILOT_DEPTH": 10.0,
     "SCREW_CLEAR": 3.4,
     "VHB_T": 1.1,
     "GUIDE_T": 1.6,
     "LED_D": 5.0,
-    "LED_FLANGE_D": 5.8,
+    "LED_FLANGE_D": 5.9,
     "LED_FLANGE_T": 1.0,
     "LED_L": 8.6,
     "LED_FIT": 0.15,
@@ -250,28 +260,29 @@
     "SAIL_YAW": 25.0,
     "SAIL_LEAN": 10.0,
     "BED": [
-      220.0,
-      220.0,
+      250.0,
+      250.0,
       250.0
     ],
+    "BRIM": 5.0,
     "SEG": 64
   },
   "volumes_cm3": {
-    "cam_pod_left": 28.0,
-    "cam_pod_right": 28.0,
+    "cam_pod_left": 27.8,
+    "cam_pod_right": 27.8,
     "cam_drill_guide": 2.8,
     "led_pod_left": 2.3,
-    "led_pod_right": 1.8
+    "led_pod_right": 1.9
   },
   "files": {
     "print_cam_pod_left": {
       "file": "stl/print_cam_pod_left.stl",
-      "triangles": 1296,
+      "triangles": 1924,
       "label": "Left mirror camera pod (print cap face down)"
     },
     "print_cam_pod_right": {
       "file": "stl/print_cam_pod_right.stl",
-      "triangles": 1296,
+      "triangles": 1924,
       "label": "Right mirror camera pod (print cap face down)"
     },
     "print_cam_drill_guide": {
@@ -291,13 +302,13 @@
     },
     "asm_cam_pod_left": {
       "file": "stl/asm_cam_pod_left.stl",
-      "triangles": 1296,
+      "triangles": 1924,
       "color": "#1f2937",
       "label": "Left mirror camera pod (print cap face down)"
     },
     "asm_cam_pod_right": {
       "file": "stl/asm_cam_pod_right.stl",
-      "triangles": 1296,
+      "triangles": 1924,
       "color": "#1f2937",
       "label": "Right mirror camera pod (print cap face down)"
     },
@@ -342,32 +353,32 @@
     {
       "check": "cam_pod_left: valid solid",
       "ok": true,
-      "detail": "NoError, 28.0 cm³, genus 3"
+      "detail": "NoError, 27.8 cm³, genus 3"
     },
     {
-      "check": "cam_pod_left: fits a 220 × 220 bed, flat face down",
+      "check": "cam_pod_left: fits the Kobra S1's 250 × 250 bed with its brim, flat face down",
       "ok": true,
-      "detail": "print size 45.7 × 50.3 × 33.2 mm"
+      "detail": "print size 45.7 × 50.3 × 33.2 mm, 5 mm brim"
     },
     {
       "check": "cam_pod_left: prints without supports",
       "ok": true,
-      "detail": "10.7 mm² steeper than 50° from vertical (small hole ends only)"
+      "detail": "0.2 mm² steeper than 50° from vertical (small hole ends only)"
     },
     {
       "check": "cam_pod_right: valid solid",
       "ok": true,
-      "detail": "NoError, 28.0 cm³, genus 3"
+      "detail": "NoError, 27.8 cm³, genus 3"
     },
     {
-      "check": "cam_pod_right: fits a 220 × 220 bed, flat face down",
+      "check": "cam_pod_right: fits the Kobra S1's 250 × 250 bed with its brim, flat face down",
       "ok": true,
-      "detail": "print size 45.7 × 50.3 × 33.2 mm"
+      "detail": "print size 45.7 × 50.3 × 33.2 mm, 5 mm brim"
     },
     {
       "check": "cam_pod_right: prints without supports",
       "ok": true,
-      "detail": "10.7 mm² steeper than 50° from vertical (small hole ends only)"
+      "detail": "0.2 mm² steeper than 50° from vertical (small hole ends only)"
     },
     {
       "check": "cam_drill_guide: valid solid",
@@ -375,9 +386,9 @@
       "detail": "NoError, 2.8 cm³, genus 4"
     },
     {
-      "check": "cam_drill_guide: fits a 220 × 220 bed, flat face down",
+      "check": "cam_drill_guide: fits the Kobra S1's 250 × 250 bed with its brim, flat face down",
       "ok": true,
-      "detail": "print size 45.7 × 50.3 × 1.6 mm"
+      "detail": "print size 45.7 × 50.3 × 1.6 mm, 5 mm brim"
     },
     {
       "check": "led_pod_left: valid solid",
@@ -385,9 +396,9 @@
       "detail": "NoError, 2.3 cm³, genus 1"
     },
     {
-      "check": "led_pod_left: fits a 220 × 220 bed, flat face down",
+      "check": "led_pod_left: fits the Kobra S1's 250 × 250 bed with its brim, flat face down",
       "ok": true,
-      "detail": "print size 20.6 × 18.0 × 14.1 mm"
+      "detail": "print size 20.7 × 18.1 × 14.2 mm, 5 mm brim"
     },
     {
       "check": "led_pod_left: prints without supports",
@@ -397,17 +408,17 @@
     {
       "check": "led_pod_right: valid solid",
       "ok": true,
-      "detail": "NoError, 1.8 cm³, genus 1"
+      "detail": "NoError, 1.9 cm³, genus 1"
     },
     {
-      "check": "led_pod_right: fits a 220 × 220 bed, flat face down",
+      "check": "led_pod_right: fits the Kobra S1's 250 × 250 bed with its brim, flat face down",
       "ok": true,
-      "detail": "print size 15.3 × 16.8 × 13.6 mm"
+      "detail": "print size 15.4 × 16.9 × 13.6 mm, 5 mm brim"
     },
     {
       "check": "led_pod_right: prints without supports",
       "ok": true,
-      "detail": "8.3 mm² steeper than 50° from vertical (small hole ends only)"
+      "detail": "9.3 mm² steeper than 50° from vertical (small hole ends only)"
     },
     {
       "check": "cam_pod_right: camera and its cable clear the pod",
@@ -435,9 +446,14 @@
       "detail": "wall shortfall 0.00 mm³ (bore), 0.00 mm³ (channel)"
     },
     {
-      "check": "two M3 pilots in solid plastic, clear of the cavities",
+      "check": "two M3 cap screws in solid plastic, clear of the cavities",
       "ok": true,
-      "detail": "10 mm deep, ≥ 2 mm from the bore and the channel, 42.5 mm apart"
+      "detail": "M3 × 5.7 heat-set inserts (hole Ø4, ≥ 1.6 mm of wall) at the cap face, holes 10 mm deep in Ø7.2 of solid plastic, 42.4 mm apart"
+    },
+    {
+      "check": "set screw reaches the camera from its recess",
+      "ok": true,
+      "detail": "M3 × 8 set screw: 5.7 mm in the insert, its end 3.6 mm below the pod's surface in a Ø6.5 recess 3.7 mm deep; wall shortfall round the thread 0.00 mm³"
     },
     {
       "check": "cable channel passes the USB plug and climbs steeply",
@@ -467,7 +483,7 @@
     {
       "check": "led_pod_right: LED clears its bore",
       "ok": true,
-      "detail": "overlap -0.000 mm³"
+      "detail": "overlap 0.000 mm³"
     },
     {
       "check": "led_pod_right: aimed at the driver's eyes",

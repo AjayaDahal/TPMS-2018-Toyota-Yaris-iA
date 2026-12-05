@@ -1,0 +1,86 @@
+Designator,What,Buy / fit,Notes
+A1,ESP32_DevKit_30pin,"2x 1x15 2.54 mm female header, 8.5 mm (solder the row that matches your DevKit: 0.9 or 1.0 in)","ESP32 DevKit (30-pin) on two 1x15 sockets. Open: EN, TX0/RX0 (USB), IO2 (its LED), IO12 (strapping pin)"
+A2,CC1101_315MHz,"2x4 2.54 mm female header, 8.5 mm (CC1101 module socket)",CC1101 module (2x4 E07 / V2.0 pinout) on a socket
+C104,47u/50V,"47u/50V electrolytic, 6.3x7.7 SMD (LCSC C970679, DMBJ RVT1H470M0607) or leaded 47u/50V from lab bin",Electrolytic: damps the pi filter and the input cable
+F101,4A,"4A 2410 NANO2 fast SMD fuse (LCSC C27515, Littelfuse 0451004.MRL)",NANO2 4 A fast fuse
+F601,0.5A/60V,"0.5A/60V 1812 PTC polyfuse (LCSC C70113, TECHFUSE mSMD050-60V)","Piezo feed PTC, after the 12 V shunt: the INA226 at 0x40 sees a shorted piezo lead"
+J1,12V_IN,"4-pos 5.08 mm screw terminal, horizontal entry (Phoenix MKDS 1,5/4-5,08, KF301-4P, or 2x KF301-2P side by side: 5.0 or 5.08 mm pitch both fit)","12 V ACC in (1), GND (2), spare 12 V sense input (3) and its return (4)"
+J4,XH-4,"4-pin JST-XH vertical header, 2.50 mm (B4B-XH-A from lab JST-XH kit; physically keyed distinct from GH-4 doors)","BUZ (JST-XH 4-pin, keyed distinct from GH-4 doors): 1-2 spare button (IO4), 3-4 12 V piezo"
+J5,5V_OUT,"6-pos 5.08 mm screw terminal, horizontal entry (Phoenix MKDS 1,5/6-5,08, 2x KF301-3P or 3x KF301-2P)","5V_PI out: 1-2 Pi USB-C pigtail, 3-4 display split lead, 5-6 spare"
+J6,XH-6,"6-pin JST-XH vertical header, 2.50 mm (B6B-XH-A from lab JST-XH kit; physically keyed distinct from GH-6 GPS; crimp directly onto the 6 peeled Pi ribbon wires with PR-3254)","PI (JST-XH 6-pin, keyed distinct from GH-6 GPS): to the Pi's GPIO pins 6 (GND), 8 (TXD), 10 (RXD), 12 (GPIO18, I2C enable), 15 (GPIO22, SDA6), 16 (GPIO23, SCL6)"
+J8,FAN,1x2 2.54 mm right-angle male header (fan lead),"30 mm lid fan (1 = +5 V, 2 = switched -)"
+Q101,SUD50P06-15,"-60V P-MOSFET TO-252 DPAK, <=25 mOhm, G-D(tab)-S (LCSC C7503186 UMW SUD50P06-15, or Vishay SUD50P06-15-GE3)","Reverse-battery P-MOSFET, -60 V, 12 mOhm"
+Q102,SUD50P06-15,"-60V P-MOSFET TO-252 DPAK, <=25 mOhm, G-D(tab)-S (LCSC C7503186 UMW SUD50P06-15, back-to-back OVP disconnect)",Back-to-back OVP disconnect P-MOSFET (blocks forward flow when latched off)
+R104,10m,"10 mOhm 1% 2W 2512 current shunt (LCSC C192580, TA-I Tech RLM25FEER010)",12 V current shunt; remove to isolate both bucks
+R211,10m,"10 mOhm 1% 2W 2512 current shunt (LCSC C192580, TA-I Tech RLM25FEER010)",5V_PI current shunt; remove to isolate the Pi rail
+C204,DNP 10u/50V,not fitted (rework option),DNP: spare input capacitor
+C304,DNP 10u/50V,not fitted (rework option),DNP: spare input capacitor
+J10,DNP CC1101_ALT,not fitted (rework option),DNP: breakout for a module with another pinout (wire it here)
+J11,DNP EXT_12V,not fitted (rework option),"DNP: 12 V (protected, after the shunt) for an external 5 V module. Pi rail fallback: module out to J5 5-6, remove R201/R202"
+J12,DNP EXT_5V_ESP,not fitted (rework option),"DNP: ESP rail fallback, an external 5 V module's output (its input from J11); remove R301"
+J13,DNP SAFETY_PWR,not fitted (rework option),"DNP safety header: GND, 5V_ESP, 5V_PI (jumper 2-3 to feed ESP from Pi buck if U301 fails), 3V3, EN_PI, EN_ESP"
+J14,DNP SAFETY_PI,not fitted (rework option),DNP safety header: 2.54 mm Pi UART + I2C-enable bypass/debug tap (bypasses 1.25 mm J6)
+J9,DNP EXPANSION,not fitted (rework option),DNP: spare I/O and I2C
+R312,DNP 0,not fitted (rework option),DNP: 3V3 from the DevKit's own regulator
+R505,DNP 0,not fitted (rework option),DNP: tie the lamp return to board GND
+R510,DNP 0,not fitted (rework option),DNP: tie the lamp return to board GND
+R907,DNP 1k,not fitted (rework option),DNP: swapped GPS TX/RX
+R908,DNP 1k,not fitted (rework option),
+R909,DNP 0,not fitted (rework option),DNP: GPS compass on the I2C bus
+R910,DNP 0,not fitted (rework option),
+C106,DNP 100n,not fitted in the minimal variant (monitors),
+C107,DNP 100n,not fitted in the minimal variant (monitors),
+C108,DNP 1n,not fitted in the minimal variant (ovp_latch),Hot-plug dV/dt immunity for OVP latch
+C109,DNP 47p,not fitted in the minimal variant (ovp_latch),
+C214,DNP 100n,not fitted in the minimal variant (monitors),
+C215,DNP 100n,not fitted in the minimal variant (monitors),
+C216,DNP 47p,not fitted in the minimal variant (ovp_latch),
+C318,DNP 47p,not fitted in the minimal variant (ovp_latch),
+C503,DNP 10n,not fitted in the minimal variant (aux_input),
+C802,DNP 100n,not fitted in the minimal variant (expander),
+C901,DNP 10u,not fitted in the minimal variant (gps),
+D505,DNP green,not fitted in the minimal variant (aux_input),AUX input lit
+D506,DNP 1N4148W,not fitted in the minimal variant (aux_input),
+F901,DNP 0.5A/60V,not fitted in the minimal variant (gps),
+J7,DNP GH-6,not fitted in the minimal variant (gps),"GPS (Pixhawk port): 5V, TX (to GPS RX), RX (from GPS TX), SCL, SDA, GND"
+Q103,DNP MMBT5401,not fitted in the minimal variant (ovp_latch),150 V PNP: drives OVP latch and active dump gates
+Q104,DNP MMBT5551,not fitted in the minimal variant (ovp_latch),160 V NPN: latches OVP off until ACC power-cycle
+Q105,DNP MMBT5401,not fitted in the minimal variant (ovp_latch),150 V PNP: pulls Q102 gate up to 12V_RP (Vgs = 0) in < 1 us on OVP
+Q202,DNP AO3400A,not fitted in the minimal variant (ovp_latch),Active OVP dump FET on 5V_PI (clamps peak < 5.8 V)
+Q302,DNP AO3400A,not fitted in the minimal variant (ovp_latch),Active OVP dump FET on 5V_ESP (clamps peak < 5.8 V)
+Q901,DNP 2N7002,not fitted in the minimal variant (pi_i2c),Pi SDA6 onto the I2C bus while the Pi drives GPIO18 high
+Q902,DNP 2N7002,not fitted in the minimal variant (pi_i2c),Pi SCL6 onto the I2C bus while the Pi drives GPIO18 high
+R105,DNP 10,not fitted in the minimal variant (monitors),
+R106,DNP 10,not fitted in the minimal variant (monitors),
+R110,DNP 330,not fitted in the minimal variant (ovp_latch),OVP trigger pull-up: shunts both CJ431s' pre-threshold cathode bias (the latch fires at 1.4-2.1 mA)
+R112,DNP 10k,not fitted in the minimal variant (ovp_latch),
+R113,DNP 10k,not fitted in the minimal variant (ovp_latch),
+R114,DNP 2.2k,not fitted in the minimal variant (ovp_latch),"Latch hold current: 5-6 mA holds the latch from 7 V up, below the bucks' 8.0 V start (73 mW at 14.4 V)"
+R115,DNP 1k,not fitted in the minimal variant (ovp_latch),Wired-OR sense input from the 5V_PI / 5V_ESP CJ431 supervisors: 7-9 mA trip current at 12-14.4 V
+R116,DNP 4.7k,not fitted in the minimal variant (ovp_latch),
+R117,DNP 4.7k,not fitted in the minimal variant (ovp_latch),
+R118,DNP 4.7k,not fitted in the minimal variant (ovp_latch),"Dump-clamp gate divider (tau ~1 us): 2.1 V @ 12 V, 2.5 V @ 14.4 V, 6.2 V @ 35.5 V; < 85 mW @ 24 V"
+R119,DNP 1k,not fitted in the minimal variant (ovp_latch),
+R212,DNP 10,not fitted in the minimal variant (monitors),
+R213,DNP 10,not fitted in the minimal variant (monitors),
+R217,DNP 10k,not fitted in the minimal variant (ovp_latch),OVP divider: worst-case trip 5.63 V clears the 5.31 V worst-case rail + 0.21 V load-release overshoot; 10k keeps CJ431 Iref (4 uA max) error < 40 mV
+R218,DNP 7.5k,not fitted in the minimal variant (ovp_latch),
+R314,DNP 10k,not fitted in the minimal variant (ovp_latch),
+R315,DNP 7.5k,not fitted in the minimal variant (ovp_latch),
+R511,DNP 1.2k,not fitted in the minimal variant (aux_input),
+R512,DNP 1.2k,not fitted in the minimal variant (aux_input),
+R513,DNP 10k,not fitted in the minimal variant (aux_input),
+R514,DNP 1k,not fitted in the minimal variant (aux_input),
+R515,DNP 0,not fitted in the minimal variant (aux_input),AUX return tied to GND at J1; remove for an isolated input
+R803,DNP 10k,not fitted in the minimal variant (expander),
+R905,DNP 1k,not fitted in the minimal variant (gps),GPS TX/RX normal (move R905/R906 to R907/R908 to swap); 1 k also limits back-feed into an unpowered GPS
+R906,DNP 1k,not fitted in the minimal variant (gps),
+R911,DNP 4.7k,not fitted in the minimal variant (pi_i2c),"Pi-side SDA pull-up, powered only while GPIO18 is high"
+R912,DNP 4.7k,not fitted in the minimal variant (pi_i2c),"Pi-side SCL pull-up, powered only while GPIO18 is high"
+U101,DNP INA226,not fitted in the minimal variant (monitors),"12 V input current / voltage, I2C 0x40 (VBUS on the shunt's input side)"
+U102,DNP CJ431,not fitted in the minimal variant (ovp_latch),5V_PI OVP supervisor: trips at ~2.49 V x (1 + 10k/7.5k) + Iref x 10k = 5.83 V (5.63-6.02 V worst case)
+U103,DNP CJ431,not fitted in the minimal variant (ovp_latch),5V_ESP OVP supervisor: trips at ~2.49 V x (1 + 10k/7.5k) + Iref x 10k = 5.83 V (5.63-6.02 V worst case)
+U202,DNP INA226,not fitted in the minimal variant (monitors),"5V_PI current / voltage, I2C 0x41"
+U503,DNP ICPL-356-50C,not fitted in the minimal variant (aux_input),
+U801,DNP TMP75,not fitted in the minimal variant (board_temp),"Board temperature, LM75 compatible, I2C 0x48"
+U802,DNP TCA9534,not fitted in the minimal variant (expander),"I/O expander 0x20: P0 AUX in, P1 fan, P2 Pi I2C enable (input), P3-P7 spare"

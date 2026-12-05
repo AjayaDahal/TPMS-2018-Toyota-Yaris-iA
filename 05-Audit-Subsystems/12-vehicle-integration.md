@@ -12,7 +12,7 @@
 
 The electrical design behind each input is in [power](01-power-and-protection.md), [blinker](03-blinker-sensing.md) and [speed](04-speed-sources.md).
 
-**Maturity:** planned route by route in the [harness data](../04-viewer/viewer/system_plan.json) and the build steps; nothing is installed, and the car's wiring diagram hasn't been checked against any tap.
+**Maturity:** planned route by route in the [harness data](../04-viewer/viewer/system_plan.json) and the build steps; nothing is installed, and the car's wiring diagram hasn't been checked against any tap. An independent premortem on 2026-12-04 went through the printed camera and LED pods and how they are fixed to the car: [its findings](#2026-12-04-independent-premortem).
 
 **Verdict: Watch.** The routes respect the car: no A-pillar, no roof rail, no SRS harness, one fused tap. They also follow the factory harness through the door boots. What remains are facts only the car can give:
 - what the ACC line does while cranking;
@@ -59,8 +59,26 @@ The electrical design behind each input is in [power](01-power-and-protection.md
 | VEH-P6 | A cable or a box ends up in an airbag's path | Low | Injury | VEH-03 and the routes; check before closing every panel | Fixed (design) + you |
 | VEH-P7 | Water follows the camera cable into the door connector | Low | Corrosion, a dead tap | Drip loops below every entry (M7), tap on the dry side | Fixed (procedure) |
 
+## 2026-12-04 independent premortem
+
+**Scope of this pass:** the printed parts that touch the car: the camera pods under the mirrors, the LED pods on the door sails ([make_mounts.py](../01-hardware/enclosure/make_mounts.py), now 29 checks, was 28) and how the dash unit is held and wired ([page 10](10-enclosure-and-thermal.md#2026-12-04-independent-premortem) has the unit itself). Nothing is printed or installed, so every fix is in the generator and the README; no rework is needed.
+
+| # | Severity | Finding | Evidence | Status |
+|---|---|---|---|---|
+| VEH-11 | Medium | **The camera's set screw could not be fitted as written.** The report offered "M3 × 6 set screw (or M3 × 8 with a dab of RTV under its head)", but the pod's wall along that screw is 11.25 mm: a headed M3 × 8 stops 3.5 mm short of the camera, and a set screw had to cut 11 mm of thread across the layers | Pod solid along the screw's axis: 20.95 mm from the bore's axis, bore radius 9.7 mm | **FIXED** in `make_mounts.py`: a Ø6.5 recess down to an M3 × 5.7 insert, a 1 mm neck that stops the insert, a headless M3 × 8; new check "set screw reaches the camera from its recess" |
+| VEH-12 | Medium | **The pod hung under the mirror on two screws cut into ASA**, outside the car: sun, frost, rain, vibration | `PILOT_D=2.6`, 10 mm deep | **FIXED**: two M3 × 5.7 heat-set inserts at the cap face in Ø7.2 of solid plastic, 42.4 mm apart ([CNC Kitchen guideline](https://cdn.shopify.com/s/files/1/0654/4821/4767/files/Poster_Dimensions-Guidlines.pdf)); the README says ASA only |
+| VEH-13 | Low | **Blind holes ended in a flat roof** (the pod prints cap face down): 10.7 mm² per pod against a 15 mm² limit, 25.1 mm² with insert holes | Check "prints without supports" | **FIXED**: the holes end in a 45° cone: 0.2 mm² |
+| VEH-14 | Medium | **Tape on plastics nobody has identified.** The LED pods hold on the door sails by VHB alone, on grained trim in the sun; the USB wing and the camera pods also use it. Acrylic foam tape lets go of polypropylene-type trim without an adhesion promoter | No material mark read; no data sheet reached for the tape (unverified) | **OWNER ACTION:** read the moulded mark on the back of each trim piece (`>ABS<`, `>PP<` …), use 3M's promoter on PP / TPO, and do the peel test in a hot car ([README, VHB on car trim](../01-hardware/enclosure/README.md#vhb-on-car-trim)) |
+| VEH-15 | Medium | **The pod's top is a flat 46 × 50 mm face; a mirror housing is curved.** Only its slope is a parameter (`CAP_PITCH`, `CAP_ROLL`); 1.1 mm of tape cannot fill a larger gap | Never measured on the car | **OWNER ACTION:** hold the pod (or the drill guide) in place and try a 1 mm feeler under its edges; above that, bed it in sealant and let the two screws hold it |
+| VEH-16 | Low | **The LED's flange was drawn Ø5.8; Kingbright draws Ø5.9 ± 0.25** | [WP7113 drawing](https://www.kingbrightusa.com/images/catalog/SPEC/WP7113SYD.pdf): body Ø5.0, flange Ø5.9 × 1.0, 8.6 mm long | **FIXED**: `LED_FLANGE_D=5.9` (counterbore Ø6.2); length and body were right |
+| VEH-17 | Low | **The mounts were checked against a 220 × 220 bed** | `BED` | **FIXED**: the Kobra S1's 250 × 250 mm bed with a brim |
+| VEH-18 | Medium | **Holding and wiring the dash unit.** Nothing restrains it yet (ENC-07); the pocket must be 62.5 mm deep, not 55.5 (ENC-22); the camera leads and the harness had no anchor (ENC-08) | Page 10 | Depth and strain relief: **FIXED** (generator, hardware list). **OWNER ACTION (after G5):** the bracket from the AMPS nuts or a strap |
+| VEH-19 | Info | **The camera is not bought.** Its body, lip, length and plug (`CAM_*`, `PLUG_PASS_D`) are placeholders until it passes V4; the Ø21 mm cap hole is for a moulded USB-A plug | — | **OWNER ACTION (V4):** measure the camera, regenerate, then print |
+
 ## Before you move on
 
 - G9: find and meter the repeater feed on both sides before buying connectors for it.
 - Meter the fuse slot in ACC, ON and START (VEH-01, VEH-02).
 - Do the door routing with the window fully down and up, and run the 50-cycle test.
+- Before any tape goes on: read the material mark on the back of the door sails and the console trim, and peel-test a square of the tape in a hot car (VEH-14).
+- Before drilling a mirror cap: hold the pod's flat top where it will go and try a 1 mm feeler under its edges (VEH-15); measure the camera once it has passed V4 and regenerate the pods (VEH-19).

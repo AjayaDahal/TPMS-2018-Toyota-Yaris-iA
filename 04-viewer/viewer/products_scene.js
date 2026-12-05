@@ -1,14 +1,16 @@
 import * as THREE from "three";
 import { STLLoader } from "three/addons/STLLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { cap, ENC_DIR as ENC } from "./facts.js";
 
 /**
- * "Printed Parts" mode: every 3-D printed part of the v2 build, assembled with the parts it holds, and on the
+ * "Printed parts" scene: every 3-D printed part of the v2 build, assembled with the parts it holds, and on the
  * print bed.
  *
  * Products: the dash unit (bezel, housing and lid around the TS-7, the Pi 4, the fan and the real carrier PCB from
  * KiCad), the mirror camera pods, the door-sail LED pods, the print beds, and everything to scale.
- * Sources (all generated, nothing drawn by hand):
+ * Sources (all generated, nothing drawn by hand; app.js hands in the two reports, and every fact in the part texts
+ * is read from them):
  *   01-hardware/enclosure/enclosure_report.json + stl/   make_enclosure.py
  *   01-hardware/enclosure/mounts_report.json + stl/      make_mounts.py
  *   01-hardware/v2/carrier/docs/tpms_v2_carrier.glb      build_carrier.py (KiCad's glTF export; the DevKit and
@@ -18,7 +20,6 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
  */
 
 const MM = 0.001;
-const ENC = "../../01-hardware/enclosure/";
 const CARRIER = "../../01-hardware/v2/carrier/";
 const MFG = "../../03-manufacturing/v2_carrier/";
 
@@ -213,7 +214,7 @@ function drawScreen(c) {
   }
 }
 
-export function createProductsScene(parentGroup) {
+export function createProductsScene(parentGroup, { enc: ENC_REPORT, mr: MOUNTS_REPORT, facts: F }) {
   const group = new THREE.Group();
   parentGroup.add(group);
   const pickables = [];
@@ -239,6 +240,7 @@ export function createProductsScene(parentGroup) {
   let explodeT = 0;
   let data = null;
   let loadPromise = null;
+  let bedCount = 0;
   const sectionPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
   const glowMats = [];
 
@@ -268,18 +270,19 @@ export function createProductsScene(parentGroup) {
     p.group.add(asm);
     const o = enc.overall_mm;
     const info = `${o.width} × ${o.height} × ${o.depth} mm overall · ${enc.checks.filter((c) => c.ok).length}/${enc.checks.length} fit checks`;
+    const hw = enc.hardware, P = enc.parameters, pi = enc.raspberry_pi, up = enc.usb_passthrough, bz = enc.buzzer;
     const parts = [         // [name, colour, explode (mm along the depth, or an [x, y, z] move in this frame), printed, ...]
-      ["bezel", PRINT, -50, true, "Bezel (printed, face down)", "The display hangs by its four ears on four bosses (4 × M3 × 6 from behind); the lip covers the outer 2 mm of the glass. Intake slots beside the screen; the plugs sit in its right cavity, and three fingers on its skin hold the piezo behind the right slots. A side opening, hidden by the USB wing, lets the car-USB cable in. 6 × M3 × 10 from the back of the plate."],
-      ["housing", PRINT_LIGHT, 0, true, "Housing: plate + rear box (printed, plate down)", "The plate behind the display carries the bezel, three intake windows and the cable slot (the display's leads and the car-USB cable). The box holds the Pi on 4 posts and the carrier on 4 more; USB window, SMA bulkhead, AMPS M4 nuts, 2 mm bumps on the plate's back."],
-      ["lid", PRINT, 62, true, "Lid with the 30 mm exhaust fan (printed, outside down)", "Finger-safe bar grille over the fan, which blows out; cable exit with a split grommet; locating rim; 4 × M3 × 12 into the box's ears."],
-      ["display", 0x0b1220, -30, false, "SunFounder TS-7 7\" display (dummy)", "1024 × 600 IPS on HDMI, touch and 5 V on micro-USB. Board ~165.3 × 124.4 mm over its ears: measure it before printing."],
-      ["cables", 0xf97316, -30, false, "HDMI FPC adapter + 90° micro-USB plug (dummy)", "Both rise in the bezel's right cavity to the plate's cable slot, then into the box above the USB window."],
-      ["buzzer", 0xe11d48, -38, false, "12 V active piezo (dummy)", "Inside the dash unit: three fingers on the bezel's skin hold it 2 mm behind the right intake slots, so you hear it and the air still flows. IO13 low-side from 12 V. A blind-spot beep stops after 4 s (the door LED keeps flashing); a TPMS warning beeps twice, then only the screen shows it. Mute from the touch screen."],
-      ["usb_wing", PRINT, [-28, 0, -50], true, "Twin USB wing (printed, front face down)", "Holds both car USB passthroughs beside the bezel's right edge (39 mm pitch), in v1's Ø25.8 × 23.8 mm double-D cuts (measured 25.16 thread / 23.28 flats). 3 × M3 × 10 from inside the bezel's right cavity into its top, centre and bottom bosses; VHB on its back to the trim. Both 36 mm hex nuts fit and spin from the open back on the bench (or from outside if rear-mounted)."],
-      ["usb_pass", 0x94a3b8, [-58, 0, -50], false, "2× USB passthroughs from v1 (dummy)", "Both sockets face the passenger side (car USB port + second USB / 12 V charger). The lower cable climbs behind the centre screw post inside the wing; both enter the bezel through one side opening, cross above the display's plugs and drop through the plate's cable slot into the pocket. Thread Ø25.16 and flats 23.28 are measured from your caliper photos; measure the remaining dimensions before printing."],
-      ["wing_screws", 0xcbd5e1, [14, 0, -50], false, "3 × M3 × 10 socket cap (twin USB wing)", "Driven from inside the bezel's right cavity, before the display goes in, through the bezel's 3 mm wall into the wing's top, centre and bottom bosses."],
-      ["pi", 0x15803d, 14, false, "Raspberry Pi 4 + its plugs (dummy)", "On 4 posts behind the plate, ports to the driver's right through the box window; micro-HDMI adapter in HDMI0, 90° USB-C pigtail, and the 40-pin ribbon's IDC on the GPIO header (UART + I2C to the carrier's J6)."],
-      ["fan", 0x111827, 62, false, "30 mm fan (dummy)", "Under the lid, over the carrier's fan zone, blowing out."],
+      ["bezel", PRINT, -50, true, "Bezel (printed, face down)", `The display hangs by its four ears on four bosses (${hw.display_to_bezel}); the lip covers the outer ${P.LIP_COVER} mm of the glass. Intake slots beside the screen; the plugs sit in its right cavity, and three fingers on its skin hold the piezo behind the right slots. A notch in its right side wall, hidden by the USB wing, takes both car-USB cables. ${cap(hw.bezel_to_plate)}.`],
+      ["housing", PRINT_LIGHT, 0, true, "Housing: plate + rear box (printed, plate down)", `The plate behind the display carries the bezel, three intake windows and the cable slot (the display's leads and both car-USB cables). The box holds the Pi on 4 posts and the carrier on 4 more. Openings: ${F.openings}. ${cap(hw.amps)}. ${cap(hw.inserts)}.`],
+      ["lid", PRINT, 62, true, `Lid with the ${P.FAN} mm exhaust fan (printed, outside down)`, `Finger-safe bar grille over the fan, which blows out: ${hw.fan}. Cable exit with a split grommet; locating rim; a tongue that closes the antenna notch. ${cap(hw.lid_to_box)}.`],
+      ["display", 0x0b1220, -30, false, `${enc.display.split(" (")[0]} (dummy)`, `${enc.display}: touch and 5 V on micro-USB. Board taken as ${F.board} over its ears: measure it and print the gauge before the bezel.`],
+      ["cables", 0xf97316, -30, false, "HDMI FPC adapter + 90° micro-USB plug (dummy)", `Both rise in the bezel's right cavity. Cable slot: ${enc.display_mount.cable_slot}.`],
+      ["buzzer", 0xe11d48, -38, false, "12 V active piezo (dummy)", `${bz.part}. Inside the dash unit: ${bz.where}; it fires through ${bz.fires_through}. ${cap(hw.piezo)}. ${bz.wiring}. ${cap(bz.behaviour)}. Mute from the touch screen.`],
+      ["usb_wing", PRINT, [-28, 0, -50], true, "Twin USB wing (printed, front face down)", `Holds both car USB passthroughs beside the bezel's right edge: ${up.hole}. ${cap(hw.usb_wing)}. ${cap(hw.usb_passthrough)}.`],
+      ["usb_pass", 0x94a3b8, [-58, 0, -50], false, `${up.count}× USB passthroughs from v1 (dummy)`, `The sockets face ${up.faces} (car USB port + second USB / 12 V charger). ${cap(up.cable)}. Measure the remaining passthrough dimensions before printing.`],
+      ["wing_screws", 0xcbd5e1, [14, 0, -50], false, "Wing screws (twin USB wing)", `${cap(hw.usb_wing)}.`],
+      ["pi", 0x15803d, 14, false, "Raspberry Pi 4 + its plugs (dummy)", `On 4 posts behind the plate (${hw.pi_to_posts}): ${F.jacks}. Micro-HDMI adapter in ${pi.hdmi_port}, 90° USB-C pigtail, and the 40-pin ribbon's IDC on the GPIO header (UART + I2C to the carrier's J6). Micro-SD: a ${F.sdSlot}; ${pi.sd_card}.`],
+      ["fan", 0x111827, 62, false, `${P.FAN} mm fan (dummy)`, `Under the lid, over the carrier's fan zone, blowing out. ${cap(hw.fan)}.`],
     ];
     const geos = await Promise.all(parts.map(([name]) => (enc.files[`asm_${name}`] ? loadStl(enc.files[`asm_${name}`].file) : null)));
     parts.forEach(([name, color, ex, printed, title, mount], k) => {      // in list order: the panel lists them so
@@ -332,13 +335,13 @@ export function createProductsScene(parentGroup) {
         addPick(node, `pp_pcb_${ref}`, {
           title: `${ref}${r ? `: ${r.value}` : ""}`, category: "Carrier PCB component (KiCad 3-D model)",
           source: r?.source || "Carrier PCB",
-          location: "100 × 100 mm 2-layer carrier, rev A (DRC clean), on 4 posts behind the Pi, parts toward the lid",
+          location: `${F.pcb} 2-layer carrier, rev A (DRC clean), on 4 posts behind the Pi, parts toward the lid`,
           mount: r?.mount || "Placed by JLCPCB (Economic PCBA)", wiring: r?.note || "See the carrier README and the schematic PDF.",
         });
       }
       addPick(holder, "pp_dash_pcb", {
         title: "Carrier PCB, rev A (real KiCad model)", category: "Custom PCB", source: "JLCPCB 2-layer + Economic PCBA",
-        location: info, mount: "4 × M3 × 6 on 92 × 92 mm into the housing's posts, parts toward the lid; 3 mm air gap above the Pi's tallest part.",
+        location: info, mount: `${hw.pcb_to_posts} (${enc.pcb_constraints.outline}); ${P.AIR_GAP} mm air gap above the Pi's tallest part.`,
         wiring: "Two TPS54560B bucks (5.17 V / 5 A for the Pi and the display, 1 A for the ESP32 side), 12 V protection, INA226 monitors, blinker optos, LED / piezo / fan drivers, ESP32 DevKit and CC1101 on sockets.",
       });
     } catch (err) {
@@ -369,7 +372,8 @@ export function createProductsScene(parentGroup) {
 
     // the console: trim with the 191 / 123 × 129 mm opening, the pocket behind it
     const op = enc.console_opening_mm;
-    const zTrim = -(enc.z_levels_mm.plate_back - 2.0);           // the 2 mm bumps hold the plate off the trim
+    const zTrim = enc.proud_of_trim_mm - enc.z_levels_mm.lip_front;   // the trim's face: the unit stands proud of it by this much
+    const pocketD = enc.box_mm.clear_pocket_depth_needed;
     const yb = op.bottom_y, yt = op.bottom_y + op.height;
     const trap = [[-op.bottom_width / 2, yb], [op.bottom_width / 2, yb], [op.top_width / 2, yt], [-op.top_width / 2, yt]];
     const trim = new THREE.Shape([[-175, yb - 70], [175, yb - 70], [175, yt + 95], [-175, yt + 95]].map(([x, y]) => new THREE.Vector2(x * MM, y * MM)));
@@ -380,10 +384,10 @@ export function createProductsScene(parentGroup) {
     trimMesh.position.y = (zTrim + 3) * MM;
     const wall = new THREE.Shape(trap.map(([x, y]) => new THREE.Vector2((x + Math.sign(x) * 2) * MM, (y + (y > yb ? 2 : -2)) * MM)));
     wall.holes.push(new THREE.Path(trap.map(([x, y]) => new THREE.Vector2(x * MM, y * MM))));
-    const pocket = new THREE.Mesh(new THREE.ExtrudeGeometry(wall, { depth: 62 * MM, bevelEnabled: false }),
+    const pocket = new THREE.Mesh(new THREE.ExtrudeGeometry(wall, { depth: pocketD * MM, bevelEnabled: false }),
       material(0x334155, { opacity: 0.28, roughness: 0.8 }));
     pocket.rotation.x = Math.PI / 2;
-    pocket.position.y = (zTrim + 3 + 62) * MM;
+    pocket.position.y = (zTrim + 3 + pocketD) * MM;
     for (const m of [trimMesh, pocket]) {
       m.userData.noFrame = true;
       p.group.add(m);
@@ -391,7 +395,7 @@ export function createProductsScene(parentGroup) {
       addPick(m, "pp_dash_console", {
         title: "Console trim and pocket (Option A, for scale)", category: "Car", source: "OEM CAR",
         location: `Opening ${op.top_width} top / ${op.bottom_width} bottom × ${op.height} mm (v1 paper fit)`,
-        mount: `The plate's 2 mm bumps rest on the trim; the box drops into the pocket, which needs ≥ ${enc.box_mm.clear_pocket_depth_needed} mm of clear depth. The unit stands ${enc.proud_of_trim_mm} mm proud of the trim.`,
+        mount: `The plate's bumps rest on the trim; the box drops into the pocket, which needs ≥ ${enc.box_mm.clear_pocket_depth_needed} mm of clear depth. The unit stands ${enc.proud_of_trim_mm} mm proud of the trim.`,
         wiring: "Air leaves round the frame's edge: don't seal the gap or the pocket.",
       });
     }
@@ -649,23 +653,27 @@ export function createProductsScene(parentGroup) {
   // ------------------------------------------------------------------ print beds
   async function buildPlates(enc, mr) {
     const p = { group: new THREE.Group(), explode: [], context: [], bought: [] };
-    const beds = [
+    const [bedW, bedD] = F.bedMm.map((v) => v * MM);            // the printer's bed, from the report
+    const beds = [                                              // in print order: the display gauge goes first
+      ["Display gauge · PRINT THIS FIRST", [["enc", "print_ts7_gauge"]]],
       ["Bezel · face down", [["enc", "print_bezel"]]],
       ["Housing · plate down", [["enc", "print_housing"]]],
       ["Lid · outside down", [["enc", "print_lid"]]],
       ["Camera pods L + R + drill guide", [["mnt", "print_cam_pod_left"], ["mnt", "print_cam_pod_right"], ["mnt", "print_cam_drill_guide"]]],
       ["USB wing + door-sail LED pods", [["enc", "print_usb_wing"], ["mnt", "print_led_pod_left"], ["mnt", "print_led_pod_right"]]],
     ];
+    bedCount = beds.length;
     const bedMat = material(0xb9a36a, { roughness: 0.5, metalness: 0.35 });
-    const vols = { ...enc.volumes_cm3, ...mr.volumes_cm3 };
+    const vols = printVolumes(enc, mr);
     let i = 0;
     for (const [title, list] of beds) {
+      const first = i === 0;
       const bed = new THREE.Group();
-      bed.position.set(((i % 3) - 1) * 0.26, Math.floor(i / 3) * -0.27 + 0.13, 0);
+      bed.position.set(((i % 3) - 1) * (bedW + 0.04), (0.5 - Math.floor(i / 3)) * (bedD + 0.05), 0);
       p.group.add(bed);
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.003), bedMat);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(bedW, bedD, 0.003), bedMat);
       slab.position.z = -0.0015;
-      const g = new THREE.GridHelper(0.22, 11, 0x6b5b2e, 0x8a7744);
+      const g = new THREE.GridHelper(bedW, Math.round(F.bedMm[0] / 25), 0x6b5b2e, 0x8a7744);    // 25 mm squares
       g.rotation.x = Math.PI / 2;
       g.position.z = 0.0002;
       bed.add(slab, g);
@@ -676,7 +684,7 @@ export function createProductsScene(parentGroup) {
       let x = -total / 2;
       geos.forEach((geo, k) => {
         const b = sizes[k];
-        const m = stlMesh(geo, PRINT_LIGHT, { printed: true, roughness: 0.65 });
+        const m = stlMesh(geo, first ? 0xf59e0b : PRINT_LIGHT, { printed: true, roughness: 0.65 });
         m.position.set(x - b.min.x, -(b.min.y + b.max.y) / 2, -b.min.z);
         x += b.max.x - b.min.x + gap;
         bed.add(m);
@@ -684,20 +692,26 @@ export function createProductsScene(parentGroup) {
         const key = name.replace("print_", "");
         const dims = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map((v) => (v / MM).toFixed(1));
         addPick(m, `pp_plate_${key}`, {
-          title: `${name}.stl`, category: "Print file (print orientation, no supports)", source: src === "enc" ? "make_enclosure.py" : "make_mounts.py",
+          title: `${name}.stl`, category: first ? "Print file: the display gauge, printed FIRST" : "Print file (print orientation, no supports)",
+          source: src === "enc" ? "make_enclosure.py" : "make_mounts.py",
           location: `${dims.join(" × ")} mm · ${vols[key] ?? "?"} cm³ solid`,
-          mount: "ASA or ABS in an enclosed printer (PETG only for the test fit, never PLA), 0.2 mm layers, 4 perimeters, 30–40 % gyroid, brim.",
+          mount: first ? `${F.gauge.first}.` : `${F.printRules}. 0.2 mm layers, 4 perimeters, 30–40 % gyroid.`,
           wiring: `Download: 01-hardware/enclosure/stl/${name}.stl`,
         });
       });
-      const lab = makeLabel(`${i + 1} · ${title}`, 0.02);
-      lab.position.set(0, 0.128, 0.012);
+      const lab = makeLabel(`${i + 1} · ${title}`, 0.02, first ? "#f59e0b" : "#38bdf8");
+      lab.position.set(0, bedD / 2 + 0.018, 0.012);
       bed.add(lab);
       i++;
     }
     p.section = null;
-    p.views = [["top", "Top", [0.001, -0.3, 1]], ["iso", "Isometric", [-0.45, -1, 0.85]]];
+    p.views = [["top", "Top", [0.001, -0.3, 1]], ["iso", "Isometric", [-0.45, -1, 0.85]], ["front", "Front (low)", [0, -1, 0.42]]];
     return p;
+  }
+
+  // solid volume of every print file, cm³ (the gauge is a test print: listed apart in the report)
+  function printVolumes(enc, mr) {
+    return { ts7_gauge: enc.test_prints.ts7_gauge.volume_cm3, ...enc.volumes_cm3, ...mr.volumes_cm3 };
   }
 
   // ------------------------------------------------------------------ cards
@@ -706,10 +720,10 @@ export function createProductsScene(parentGroup) {
     const o = enc.overall_mm, cp = mr.camera_pod, ok = (r) => `${r.checks.filter((c) => c.ok).length}/${r.checks.length}`;
     return {
       dash: `<strong>Dash unit · ${o.width} × ${o.height} × ${o.depth} mm · ${ok(enc)} fit checks</strong><br>
-        Bezel, housing and lid in ASA around the SunFounder TS-7, the Pi 4 on four posts, the real carrier PCB (rev A, from KiCad) on four more, and the 30 mm fan in the lid. ${enc.proud_of_trim_mm} mm proud of the trim; the box needs ≥ ${enc.box_mm.clear_pocket_depth_needed} mm of pocket.<br>
+        Bezel, housing and lid in ASA around the SunFounder TS-7, the Pi 4 on four posts, the real carrier PCB (rev A, from KiCad) on four more, and the ${enc.parameters.FAN} mm fan in the lid. ${enc.proud_of_trim_mm} mm proud of the trim; the box needs ≥ ${enc.box_mm.clear_pocket_depth_needed} mm of pocket.<br>
         The 12 V piezo is inside, behind the right intake slots (view "Piezo"); the touch screen mutes it and a blind-spot beep stops by itself after 4 s. Both car USB passthroughs move into the <b>twin USB wing</b> on the bezel's right (${enc.usb_passthrough.wing_mm.slice(0, 2).map((v) => v.toFixed(0)).join(" × ")} mm on the trim, 2× v1 Ø${enc.parameters.PASS_HOLE_D} × ${enc.parameters.PASS_FLAT_W} double-D cuts, sockets facing the passenger); measure the remaining passthrough dimensions and the trim there before printing it.<br>
         <span class="muted">Solid plastic: bezel ${enc.volumes_cm3.bezel}, housing ${enc.volumes_cm3.housing}, lid ${enc.volumes_cm3.lid}, USB wing ${enc.volumes_cm3.usb_wing} cm³. Print without supports.</span><br>
-        STL: ${dl("enc", "print_bezel")} · ${dl("enc", "print_housing")} · ${dl("enc", "print_lid")} · ${dl("enc", "print_usb_wing")} · <a href="${ENC}README.md" target="_blank">Enclosure README</a> · <a href="${CARRIER}docs/tpms_v2_carrier.glb" download>carrier.glb</a>`,
+        STL: ${dl("enc", "print_ts7_gauge")} (print it first) · ${dl("enc", "print_bezel")} · ${dl("enc", "print_housing")} · ${dl("enc", "print_lid")} · ${dl("enc", "print_usb_wing")} · <a href="${ENC}README.md" target="_blank">Enclosure README</a> · <a href="${CARRIER}docs/tpms_v2_carrier.glb" download>carrier.glb</a>`,
       cams: `<strong>Mirror camera pods · ${cp.size_mm.join(" × ")} mm · ${ok(mr)} checks</strong><br>
         One under each mirror cap: aims the USB camera ${cp.aim_deg.outward_of_straight_back}° outward of straight back and ${cp.aim_deg.down}° down (audit CAM-02); the lens face is its rearmost point, so the pod is never in the picture. ${cp.below_cap_mm} mm below the cap.<br>
         Cap: ${cp.cap_holes.cable}; ${cp.cap_holes.screws}. ${cp.cap_holes.screw}.<br>
@@ -719,9 +733,12 @@ export function createProductsScene(parentGroup) {
         The amber blind-spot LEDs sit on the inner door sails, inside the cabin, each in a small wedge aimed at the driver's eyes (left ${mr.led_pods.left.tilt_from_sail_deg}°, right ${mr.led_pods.right.tilt_from_sail_deg}° off the sail). The LED is ${mr.parameters.LED_RECESS} mm deep: no direct light on the side window (no reflection next to the mirror at night) or the windscreen.<br>
         <span class="muted">Measure the sail's angle (SAIL_YAW / SAIL_LEAN) if the aim looks off and regenerate with make_mounts.py.</span><br>
         STL: ${dl("mnt", "print_led_pod_left")} · ${dl("mnt", "print_led_pod_right")}`,
-      plates: `<strong>Print beds · every printed part, as sliced</strong><br>
-        Flat face down, no supports, each fits a 220 × 220 mm bed. ASA or ABS (enclosed printer), 0.2 mm layers, 4 perimeters, 30–40 % gyroid, brim; or order MJF PA12 from JLC3DP with the PCBs. Never PLA.<br>
-        <span class="muted">Solid volume ${Object.values({ ...enc.volumes_cm3, ...mr.volumes_cm3 }).reduce((a, b) => a + b, 0).toFixed(0)} cm³ for the full set (dash unit, USB wing, both camera pods, both LED pods, the drill guide): well under one 1 kg spool.</span>`,
+      plates: `<strong>Print beds · every print file, in print order</strong><br>
+        <b>Bed 1 is the display gauge.</b> ${F.gauge.first}.<br>
+        Flat face down. ${F.printRules}. 0.2 mm layers, 4 perimeters, 30–40 % gyroid; or order MJF PA12 from JLC3DP with the PCBs.<br>
+        Order: ${enc.printing.order.join(" → ")}; then the pods, the drill guide and the LED pods.<br>
+        <span class="muted">Solid volume ${Object.values(printVolumes(enc, mr)).reduce((a, b) => a + b, 0).toFixed(0)} cm³ for the full set (gauge, dash unit, USB wing, both camera pods, both LED pods, the drill guide): well under one 1 kg spool.</span><br>
+        STL: ${dl("enc", "print_ts7_gauge")} · ${dl("enc", "print_bezel")} · ${dl("enc", "print_housing")} · ${dl("enc", "print_lid")} · ${dl("enc", "print_usb_wing")} · ${dl("mnt", "print_cam_pod_left")} · ${dl("mnt", "print_cam_pod_right")} · ${dl("mnt", "print_cam_drill_guide")} · ${dl("mnt", "print_led_pod_left")} · ${dl("mnt", "print_led_pod_right")}`,
       all: `<strong>All v2 products, to scale</strong><br>
         The dash unit (with its piezo and the USB wing), the two mirror camera pods with their cameras and the two door-sail LED pods. Click any part for what it is and how it mounts.`,
     };
@@ -730,11 +747,12 @@ export function createProductsScene(parentGroup) {
   // ------------------------------------------------------------------ public
   const LIST = [["dash", "Dash unit"], ["cams", "Mirror cameras"], ["leds", "Door LEDs"], ["plates", "Print beds"], ["all", "All, to scale"]];
   const ALL_LAYOUT = { dash: [0, 0, 0], cams: [0, 0.02, 0.135], leds: [0, -0.06, -0.1] };
+  const SECTION_LABEL = { dash: "Vertical cut through the PCB's centre", cams: "Along the right camera's axis", leds: "Along the left LED's axis" };
 
   function load() {
     if (loadPromise) return loadPromise;
     loadPromise = (async () => {
-      const [enc, mr] = await Promise.all([(await fetchOk(ENC + "enclosure_report.json")).json(), (await fetchOk(ENC + "mounts_report.json")).json()]);
+      const enc = ENC_REPORT, mr = MOUNTS_REPORT;
       const [dash, cams, leds, plates] = await Promise.all([buildDash(enc), buildCams(mr), buildLeds(mr), buildPlates(enc, mr)]);
       Object.assign(products, { dash, cams, leds, plates });
       for (const p of Object.values(products)) {
@@ -744,7 +762,11 @@ export function createProductsScene(parentGroup) {
       data = { enc, mr, cards: cards(enc, mr) };
       setProduct(current);
       return data;
-    })();
+    })().catch((err) => {
+      loadPromise = null;                          // the next visit tries again
+      pickables.length = 0;
+      throw err;
+    });
     return loadPromise;
   }
 
@@ -896,7 +918,7 @@ export function createProductsScene(parentGroup) {
       dash: `Dash unit ${o.width} × ${o.height} × ${o.depth} mm · ${enc.proud_of_trim_mm} mm proud of the trim · piezo inside · USB wing on the right · ${n(enc)} fit checks · real carrier PCB from KiCad`,
       cams: `Camera pod ${cp.size_mm.join(" × ")} mm, ${cp.below_cap_mm} mm under the cap · aim ${cp.aim_deg.outward_of_straight_back}° out, ${cp.aim_deg.down}° down · ${n(mr)} mount checks`,
       leds: `LED pods ${L.left.size_mm.join(" × ")} / ${L.right.size_mm.join(" × ")} mm · ${L.left.tilt_from_sail_deg}° / ${L.right.tilt_from_sail_deg}° toward the driver`,
-      plates: `${Object.keys({ ...enc.volumes_cm3, ...mr.volumes_cm3 }).length} print files on 5 beds · no supports · each fits 220 × 220 mm`,
+      plates: `${Object.keys(printVolumes(enc, mr)).length} print files on ${bedCount} beds of ${F.bed} · the display gauge first · supports: ${enc.printing.supports}`,
       all: "Every v2 product to scale (grid: 25 mm squares)",
     }[id] || "";
   }
@@ -904,6 +926,9 @@ export function createProductsScene(parentGroup) {
   return {
     group, pickables, list: LIST, load, setProduct, setExplode, setOption, views, getView, update,
     partsFor, raycastRoots, skipHit, caption,
+    cuts: () => (products[current]?.section ? [["section", SECTION_LABEL[current]]] : []),
+    canExplode: () => visibleProducts().some((id) => products[id]?.explode.length > 0),
+    get loaded() { return !!data; },
     card: (id) => (data ? data.cards[id] || "" : "Loading the parts…"),
     get current() { return current; },
     get options() { return { ...options }; },

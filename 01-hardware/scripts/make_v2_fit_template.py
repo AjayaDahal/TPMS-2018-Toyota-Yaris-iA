@@ -4,7 +4,8 @@
 Page 1: the SunFounder TS-7 7" display in its printed bezel, front view as seen by the driver, over the Yaris iA
         console opening: board outline and ear holes, glass, sockets and plugs, cable slot, rear box. Lay the
         display face up on the printout to check its outline and holes before printing the enclosure.
-Page 2: the 100 x 100 mm v2 carrier PCB with its mounting holes and planning zones.
+Page 2: the 100 x 100 mm v2 carrier PCB as it is laid out (01-hardware/v2/carrier/carrier_layout.py), in the
+        enclosure's PCB bay: posts, lid fan and its screws, the antenna plug and its lead, lid cable exit, the tall parts.
 
     python 01-hardware/scripts/make_v2_fit_template.py   ->  01-hardware/docs/v2_fit_template_1to1.pdf
 
@@ -12,6 +13,7 @@ Print at 100 % ("Actual size") on US Letter landscape and check the 100 mm bar w
 Geometry: 01-hardware/enclosure/enclosure_report.json, so run make_enclosure.py first after changing a measurement.
 Console opening: the v1 paper fit (panel_config.py).
 """
+import importlib.util
 import json
 import pathlib
 import sys
@@ -27,6 +29,10 @@ PAGE_W, PAGE_H = 279.4, 215.9                      # US Letter landscape, like t
 REPORT = HERE.parent / "enclosure" / "enclosure_report.json"
 ENC = json.loads(REPORT.read_text(encoding="utf-8"))
 FV, E = ENC["front_view_mm"], ENC["parameters"]
+
+_spec = importlib.util.spec_from_file_location("carrier_layout", HERE.parent / "v2" / "carrier" / "carrier_layout.py")
+LAY = importlib.util.module_from_spec(_spec)          # the carrier PCB as laid out: page 2 draws it, not a plan
+_spec.loader.exec_module(LAY)
 
 WIN_ANSI = {"×": 0xD7, "°": 0xB0, "Ø": 0xD8, "±": 0xB1, "–": 0x96, "—": 0x97, "µ": 0xB5, "’": 0x92, "·": 0xB7,
             "²": 0xB2}
@@ -147,7 +153,7 @@ def page_display():
     box(FV["box"])
     x0, x1, y0, y1 = FV["box"]
     label(x0 + 2, y0 + 3, f"rear box {x1 - x0:.0f} × {y1 - y0:.0f}, {ENC['box_mm']['behind_plate']:.1f} deep "
-                          f"(needs {ENC['box_mm']['clear_pocket_depth_needed']:.0f} mm of pocket depth)", 5.6, GREY)
+                          f"(needs {ENC['box_mm']['clear_pocket_depth_needed']:.1f} mm of pocket depth)", 5.6, GREY)
     pg.style(RED, 0.3, (1.0, 0.8))
     box(FV["cable_slot"])
     cx0, cx1, cy0, cy1 = FV["cable_slot"]
@@ -221,89 +227,147 @@ def page_display():
 
     x, y, w = 216.0, 115.0, 59.0
     y = pg.wrapped(x, y, w, "BEFORE PRINTING THE ENCLOSURE", 7.2, True, 3.2)
+    gauge = ENC["test_prints"]["ts7_gauge"]["size_mm"]
     notes = [
         "1. Lay the display face up on this page: board on the blue outline, ear holes on the orange circles "
         "(within 0.5 mm). Measure with calipers and regenerate if off (enclosure/README.md).",
         "2. Measure: board height over ears (listed 121, photos ~124.4), ear holes, HDMI / micro-USB sockets, "
         "tallest back part, HDMI adapter, micro-USB plug.",
-        f"3. Mock-up: cut out the bezel, glue to foam board with a {ENC['box_mm']['width']:.0f} × "
-        f"{ENC['box_mm']['height']:.0f} × {ENC['box_mm']['behind_plate']:.0f} mm block behind it. Check shifter "
-        f"P-R-N-D-M and HVAC knobs ({ENC['proud_of_trim_mm']:.0f} mm proud of trim).",
-        "4. IPS panel: normal way up. Rated -10..+60 °C (250 cd/m²): keep out of direct sun.",
-        f"5. Twin USB wing: {ENC['usb_passthrough']['wing_mm'][0]:.0f} × {ENC['usb_passthrough']['wing_mm'][1]:.0f} mm "
+        f"3. Print print_ts7_gauge.stl first ({gauge[0]:.1f} × {gauge[1]:.1f} mm outside: caliper it for the ASA "
+        "shrink setting). It must drop onto the back of the display, a peg in each ear hole.",
+        f"4. Mock-up: cut out the bezel, glue to foam board with a {ENC['box_mm']['width']:.0f} × "
+        f"{ENC['box_mm']['height']:.0f} × {ENC['box_mm']['behind_plate']:.0f} mm block behind it, plus "
+        f"{ENC['box_mm']['behind_lid']:.0f} mm for the harness and the fan's air "
+        f"({ENC['box_mm']['clear_pocket_depth_needed']:.1f} mm of pocket in all). Check shifter P-R-N-D-M and HVAC "
+        f"knobs ({ENC['proud_of_trim_mm']:.0f} mm proud of trim).",
+        "5. IPS panel: normal way up. Rated -10..+60 °C (250 cd/m²): keep out of direct sun.",
+        f"6. Twin USB wing: {ENC['usb_passthrough']['wing_mm'][0]:.0f} × {ENC['usb_passthrough']['wing_mm'][1]:.0f} mm "
         f"on the right trim, {ENC['usb_passthrough']['wing_front_proud_of_bezel_mm']:.0f} mm proud of bezel; "
         f"sockets end {ENC['usb_passthrough']['socket_reach_right_of_bezel_mm']:.0f} mm right of bezel. "
         "Check free trim and remaining passthrough dims (enclosure/README.md).",
-        "Sources: TS-7 photos; enclosure_report.json; v1 panel_config.py.",
+        "Sources: TS-7 photos (SunFounder publishes no drawing); enclosure_report.json; v1 panel_config.py.",
     ]
     for n in notes:
-        y = pg.wrapped(x, y, w, n, 5.8, lead=2.6) + 1.0
+        y = pg.wrapped(x, y, w, n, 5.6, lead=2.5) + 0.8
     pg.scale_bar(12, 196)
     return pg
 
 
 def page_pcb():
+    """The carrier as laid out, seen from the lid, in the enclosure's PCB bay (everything from carrier_layout.py and
+    enclosure_report.json)."""
+    bay = ENC["pcb_bay_mm"]
+    fan = bay["fan"]
     pg = Page()
-    pg.text(10, 9, "v2 fit template 1:1  ·  100 × 100 mm carrier PCB (6-layer)", 11, True)
-    pg.text(10, 14, "Parts side up, as you see it with the enclosure lid off. Zones are planning estimates until the "
-                    "KiCad layout exists; the keep-outs come from the enclosure generator.", 7)
-    bx, by = 34.0, 36.0
-    pg.style(BLACK, 0.4)
-    pg.rect(bx, by, 100, 100)
+    pg.text(10, 9, "v2 fit template 1:1  ·  100 × 100 mm carrier PCB (rev A, 2-layer) in the enclosure's PCB bay", 11, True)
+    pg.text(10, 14, "Parts side up, as you see it with the enclosure lid off. Outlines and keep-outs: carrier_layout.py "
+                    "and enclosure_report.json. Set the real board and its parts on this page.", 7)
+    bx, by = 36.0, 30.0
+
+    def rect(r, dx=0.0, dy=0.0):                    # x0, y0, x1, y1 in the board's frame
+        pg.rect(bx + r[0] + dx, by + r[1] + dy, r[2] - r[0], r[3] - r[1])
+
+    g, bg = bay["edge_gap"], bay["bottom_gap"]
+    pg.style(GREY, 0.3, (2.0, 1.2))
+    pg.rect(bx - g, by - g, LAY.BOARD_W + 2 * g, LAY.BOARD_H + g + bg)                       # the box's inner walls
+    pg.text(bx - g + 1, by + LAY.BOARD_H + bg - 1.5, f"box wall: {g:g} mm from the board on three sides, {bg:g} mm "
+                                                     "below it (plugs, harness)", 5.6, rgb=GREY)
+    pg.style(BLACK, 0.45)
+    pg.rect(bx, by, LAY.BOARD_W, LAY.BOARD_H)
     pg.style(ORANGE, 0.3)
-    for x in (4, 96):
-        for y in (4, 96):
-            pg.circle(bx + x, by + y, 1.6)
-    pg.text(bx + 7, by + 98.8, "4× M3, 92 × 92 (enclosure posts)", 6, rgb=ORANGE)
+    for x, y in LAY.HOLES:
+        pg.circle(bx + x, by + y, 1.6)
+        pg.circle(bx + x, by + y, bay["post_d"] / 2, cross=False)
+    pg.text(bx + 9, by + 5.2, f"4× M3 on posts Ø{bay['post_d']:g} (heat-set inserts)", 5.6, rgb=ORANGE)
 
-    pg.style(GREY, 0.25, (1.5, 1.0))
-    zones = [
-        ((62, 2.5, 30, 18), "CC1101 + SMA (to the right)"),
-        ((0, 12, 28, 52), "ESP32 DevKit (USB up)"),
-        ((64, 62, 25.4, 25.4), "Pololu D36V50F5"),
-        ((34, 88, 12, 10), "J1 12 V"),
-        ((50, 88, 12, 10), "J5 5 V/5 A"),
-        ((11, 88, 21, 10), "JST-GH harness"),
-    ]
-    for (x, y, w, h), label in zones:
-        pg.rect(bx + x, by + y, w, h)
-        pg.text(bx + x + 1, by + y + 3.5, label, 5.8, rgb=GREY)
+    pg.style(BLUE, 0.3)
+    rect(LAY.DEVKIT_BOARD)
+    pg.text(bx + LAY.DEVKIT_BOARD[0] + 1, by + LAY.DEVKIT_BOARD[1] + 9.5, "ESP32 DevKit", 5.8, rgb=BLUE)
+    pg.text(bx + LAY.DEVKIT_BOARD[0] + 1, by + LAY.DEVKIT_BOARD[1] + 12.3, f"{LAY.HEIGHTS['A1']:g} mm tall", 5.8, rgb=BLUE)
+    rect(LAY.CC1101_BOARD)
+    rect(LAY.CC1101_SMA)
+    pg.text(bx + LAY.CC1101_BOARD[0] + 1, by + LAY.CC1101_BOARD[1] + 20, "CC1101", 5.8, rgb=BLUE)
+    pg.text(bx + LAY.CC1101_BOARD[0] + 1, by + LAY.CC1101_BOARD[1] + 22.8, f"{LAY.HEIGHTS['A2']:g} mm", 5.8, rgb=BLUE)
+    pg.style(BLUE, 0.2, (1.0, 0.8))
+    rect(LAY.ANTENNA_KEEPOUT)
+    rect(LAY.COAX_ZONE)
+    pg.text(bx + LAY.COAX_ZONE[0] + 1, by + LAY.COAX_ZONE[1] + 3.2, f"low parts (max {LAY.COAX_MAX_H:g} mm)", 5.2, rgb=BLUE)
+
     pg.style(RED, 0.3, (1.0, 0.8))
-    pg.rect(bx + 29, by + 30, 32, 32)
-    pg.text(bx + 30, by + 34, "FAN ZONE: parts max 6 mm", 5.8, rgb=RED)
-    pg.text(bx + 30, by + 37.5, "(lid fan above)", 5.8, rgb=RED)
-    pg.rect(bx + 86, by + 28.5, 14, 12)
-    pg.text(bx + 86.5, by + 26.5, "SMA bulkhead", 5.8, rgb=RED)
-    for x in (0, 90):
-        for y in (0, 90):
-            pg.rect(bx + x, by + y, 10, 10)
-    pg.text(bx + 11, by + 8.5, "corners: no pins", 5.8, rgb=RED)
+    rect(LAY.FAN_ZONE)
+    rect(LAY.SMA_STRIP)
+    rect(LAY.J5_BEND_STRIP)
+    pg.text(bx + LAY.FAN_ZONE[0] + 1, by + LAY.FAN_ZONE[1] - 1.2,
+            f"FAN ZONE: parts max {LAY.FAN_MAX_H:g} mm (fan {fan['under_fan']:g} mm above the board)", 5.6, rgb=RED)
+    pg.style(GREY, 0.3)
+    fx, fy = fan["centre"]
+    pg.rect(bx + fx - fan["size"] / 2, by + fy - fan["size"] / 2, fan["size"], fan["size"])
+    pg.circle(bx + fx, by + fy, fan["grille_d"] / 2)
+    pg.text(bx + fx - 13, by + fy + 5, f"lid fan {fan['size']:g} × {fan['thick']:g}", 5.6, rgb=GREY)
+    pg.text(bx + fx - 13, by + fy + 7.8, "blows out", 5.6, rgb=GREY)
+    pg.style(RED, 0.3)
+    for x, y in fan["screws"]:
+        pg.circle(bx + x, by + y, fan["screw_zone"][0] / 2, cross=False)
+        pg.circle(bx + x, by + y, 1.5, cross=False)
+    pg.text(bx + LAY.FAN_ZONE[0] + 1, by + LAY.FAN_ZONE[3] + 2.8,
+            f"red circles: fan screw heads,", 5.6, rgb=RED)
+    pg.text(bx + LAY.FAN_ZONE[0] + 1, by + LAY.FAN_ZONE[3] + 5.4,
+            f"parts max {fan['screw_zone'][1]:g} mm", 5.6, rgb=RED)
+    ant = bay["antenna"]                            # the antenna lead: plug on the module's jack, out through a notch
+    (jx, tip), ly = ant["jack"], ant["lead_y"]
+    pl_len, _, pl_reach, pl_d = ant["plug"]
+    nut = tip + ant["nut_on"]
+    pg.style(BLACK, 0.3)
+    pg.rect(bx + jx - pl_d / 2, by + nut - pl_len, pl_d, pl_len)                             # the right-angle plug
+    pg.rect(bx + jx, by + ly - 2.0, pl_reach, 4.0)                                           # its arm and ferrule
+    pg.rect(bx + jx + pl_reach, by + ly - 1.3, LAY.BOARD_W + g + 2.5 - jx - pl_reach, 2.6)   # RG316, through the wall
+    pg.rect(bx + LAY.BOARD_W + g, by + ly - ant["notch"][0] / 2, 2.5, ant["notch"][0])       # the notch in the rim
+    pg.text(bx + LAY.BOARD_W + g + 3.5, by + ly - 2.0, "antenna lead:", 5.6)
+    pg.text(bx + LAY.BOARD_W + g + 3.5, by + ly + 0.8, "notch in the rim,", 5.6)
+    pg.text(bx + LAY.BOARD_W + g + 3.5, by + ly + 3.6, f"{ant['above_board']:g} mm above the board", 5.6)
+    ex0, ex1, ey0, ey1 = bay["lid_cable_exit"]
+    pg.style(GREEN, 0.35)
+    pg.rect(bx + ex0, by + ey0, ex1 - ex0, ey1 - ey0)
+    pg.text(bx + ex0 + 0.8, by + ey0 + 4.6, "lid cable exit", 5.4, rgb=GREEN)
 
-    pg.text(bx + 50, by - 3, "top edge: DevKit USB, CC1101", 6.5, center=True)
-    pg.text(bx + 50, by + 105, "bottom edge: 12 V ACC in, 5 V / 5 A to the Pi, JST-GH harness (right-angle; the lid's "
-                               "cable exit is above J1)", 6.5, center=True)
-    pg.text(bx - 31, by + 46.5, "left edge: the Pi's", 6.5)
-    pg.text(bx - 31, by + 50, "USB window side", 6.5)
-    pg.text(bx + 103, by + 46.5, "right edge:", 6.5)
-    pg.text(bx + 103, by + 50, "SMA bulkhead wall", 6.5)
-    pg.text(bx, by + 110, "The Pi's ports face the driver's right, so its USB window is on the left of this view "
-                          "(the board is seen from the lid side).", 6, rgb=GREY)
+    pg.style(GREY, 0.25)
+    fixed = LAY.fixed()
+    names = {"J1": ("J1 12 V in", 1.3, -1.0), "J5": ("J5 5 V out", -21.0, 3.2), "J2": ("J2", 1.3, -1.0),
+             "J3": ("J3", 1.3, -1.0), "J4": ("J4 piezo", -17.5, 3.0), "J6": ("J6 Pi link", 1.3, -1.0),
+             "J7": ("J7 GPS", -9.0, -1.6), "J8": ("J8 fan", 1.3, -1.0)}
+    for ref, (name, dx, dy) in names.items():       # pad 1 of each connector, its height in mm
+        x, y, _ = fixed[ref]
+        pg.circle(bx + x, by + y, 0.9, cross=False)
+        h = LAY.HEIGHTS.get(ref)
+        pg.text(bx + x + dx, by + y + dy, name + (f" ({h:g})" if h else ""), 5.2, rgb=GREY)
+    pg.text(bx + 50, by - 6.5, "top edge: J5's wires turn down through the gap to the Pi (silicone 18 AWG, no "
+                               "insulated ferrules)", 6.0, center=True)
+    pg.text(bx - 30, by + 46.5, "left edge:", 6.2)
+    pg.text(bx - 30, by + 49.5, "the Pi's USB jacks", 6.2)
+    pg.text(bx - 30, by + 52.5, "are in this wall", 6.2)
 
-    x, y, w = 176.0, 36.0, 95.0
+    x, y, w = 182.0, 30.0, 90.0
     notes = [
-        "The board rides in the printed enclosure behind the Pi, parts facing the lid, on 4 posts (M3, 92 × 92 mm). "
-        "Its flat underside faces the Pi with a 3 mm air gap: through-hole pins at most 2.5 mm long.",
-        "Height budget 16 mm above the board (DevKit on sockets ~13, Pololu on sockets ~15). Connectors: right-angle "
-        "at the board edges, so mated plugs stay under 16 mm. Under the lid fan (red square): parts max 6 mm.",
-        "Antenna: the CC1101's own SMA takes a short RG316 lead to a bulkhead SMA in the enclosure wall (red strip: no "
-        "parts), then a 30 cm lead takes the 315 MHz whip away from the Pi, the display and the camera cables.",
-        "Power on Micro-Fit 3.0 (5 A per contact, 18 AWG); signals on keyed JST-GH. The piezo inside the dash unit "
-        "plugs into the 4-pin buzzer/button JST-GH (no button fitted: the touch screen mutes).",
-        "Hand soldering a 6-layer board: through-hole pads on the inner planes need thermal reliefs (layout rule).",
+        f"The board rides behind the Pi on 4 posts (M3, {LAY.HOLES[1][0] - LAY.HOLES[0][0]:g} × "
+        f"{LAY.HOLES[2][1] - LAY.HOLES[0][1]:g} mm), parts facing the lid. Its underside faces the Pi with a 3 mm air "
+        f"gap: trim through-hole pins to {ENC['pcb_constraints']['pins_below_mm']:g} mm.",
+        f"Lid: {bay['lid_above_board']:g} mm above the board. Tallest parts: DevKit {LAY.HEIGHTS['A1']:g} mm, CC1101 "
+        f"{LAY.HEIGHTS['A2']:g} mm (limit {ENC['pcb_constraints']['max_part_height_mm']:g}). Straight plugs on the "
+        "vertical XH headers (J4, J6): fold their wires over at once.",
+        f"Fan: {fan['size']:g} mm, its underside {fan['under_fan']:g} mm above the board. Its 4 screws go in from "
+        "INSIDE (button heads under the fan, nuts outside the lid). A screw driven from outside ends on the Pi-buck "
+        "inductor L201.",
+        f"Antenna: an RG316 lead with a RIGHT-ANGLE SMA plug goes on the CC1101's jack and straight out through a notch "
+        f"in the right wall's rim ({ant['free_cable']:g} mm of free cable, no bend inside). A cable tie on each side of "
+        "the wall stops it. Its far end takes the 315 MHz whip away from the Pi and the display. Lay your plug on its "
+        "outline here: the notch follows the plug (ANT_PLUG).",
+        "Harness (12 V, doors, GPS) leaves through the lid's slot below J1 with a split grommet, then under a P-clip "
+        "on the nearest lid screw.",
+        "Sources: carrier_layout.py (outline, holes, zones, heights), enclosure_report.json (bay, fan, lid).",
     ]
     for n in notes:
-        y = pg.wrapped(x, y, w, n, 7) + 2
-    pg.scale_bar(34, 196)
+        y = pg.wrapped(x, y, w, n, 6.6, lead=3.0) + 1.6
+    pg.scale_bar(36, 196)
     return pg
 
 

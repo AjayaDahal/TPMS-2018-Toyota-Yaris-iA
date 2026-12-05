@@ -18,7 +18,9 @@ through the mirror cap. Each sits in a printed pod under the cap, stuck on with 
 mirror, which sets the aim the audit worked out (CAM-02): 39 deg outward of straight back, 10 deg down. Only the cable
 goes up into the mirror, through one hole in the cap. The lens face is the pod's rearmost plane, so nothing of the pod
 can be in the picture. The body sits in a teardrop bore (it prints without support and drains rearward), held by its
-lip, a set screw and neutral-cure RTV.
+lip, a set screw and neutral-cure RTV. The pod lives outside the car, in sun, rain and frost: ASA only, and its three
+threads are heat-set brass inserts (CNC Kitchen / ruthex M3 x 5.7: hole 4.0 mm, wall >= 1.6 mm, blind hole >= 6.7 mm,
+https://cdn.shopify.com/s/files/1/0654/4821/4767/files/Poster_Dimensions-Guidlines.pdf), not threads cut into plastic.
 
 Door-sail LED pod. The 5 mm amber blind-spot LED (premortem C7) in a small wedge on the inner door sail, aimed at the
 driver's eyes and recessed 3 mm: no direct light reaches the side window or the windscreen, so there is no amber
@@ -64,13 +66,20 @@ P = dict(
     CHANNEL_SLOPE=60.0,     # cable channel above horizontal: steep enough to print without support
     TEAR=40.0,              # half-angle of the teardrop holes' point: they print near-horizontal, point up
     SET_SCREW_AT=8.0,       # set screw this far behind the lip
-    PILOT_D=2.6,            # M3 machine screw into ASA (as make_enclosure.py)
+    SET_SCREW_L=8.0,        # the M3 set screw (grub) that holds the camera
+    SET_CBORE_D=6.5,        # its recess: the hex key and the insert go in through it
+    USE_INSERTS=1.0,        # 1 = M3 heat-set inserts for the two cap screws and the set screw; 0 = self-tapped pilots
+    INSERT=(4.0, 5.7, 1.6),  # M3 x 5.7 insert: hole diameter, length, least wall round the hole (as make_enclosure.py)
+    PILOT_D=2.6,            # M3 machine screw into ASA (as make_enclosure.py), along the layers' stacking
+    SET_PILOT_D=2.8,        # ... and across the layers, where a tight thread would wedge them apart (no inserts)
     PILOT_DEPTH=10.0,
     SCREW_CLEAR=3.4,        # holes in the cap for the M3 screws
     VHB_T=1.1,              # 3M 5952 foam tape between the pod and the cap
     GUIDE_T=1.6,            # drill guide
-    # 5 mm amber LED in the door-sail pods (premortem C7)
-    LED_D=5.0, LED_FLANGE_D=5.8, LED_FLANGE_T=1.0,
+    # 5 mm amber LED in the door-sail pods (premortem C7). A T-1 3/4 lamp as Kingbright draws its WP7113: body Ø5.0,
+    # flange Ø5.9 ± 0.25 and 1.0 thick, 8.6 from the dome's tip to the back of the flange
+    # (https://www.kingbrightusa.com/images/catalog/SPEC/WP7113SYD.pdf)
+    LED_D=5.0, LED_FLANGE_D=5.9, LED_FLANGE_T=1.0,
     LED_L=8.6,              # MEASURE: dome tip to the back of the flange
     LED_FIT=0.15,
     LED_RECESS=3.0,         # dome tip below the pod's face
@@ -82,7 +91,8 @@ P = dict(
     EYE=(-0.37, -0.20, 1.15),
     SAIL_YAW=25.0,          # MEASURE: the sail's face turned toward the rear from facing straight across the car
     SAIL_LEAN=10.0,         # MEASURE: top of the sail leaning inward (its face looks this much down)
-    BED=(220.0, 220.0, 250.0),
+    BED=(250.0, 250.0, 250.0),   # Anycubic Kobra S1 (enclosed, prints ASA)
+    BRIM=5.0,
     SEG=64,
 )
 OVERHANG_LIMIT = 50.0       # degrees from vertical that an ASA print takes without support
@@ -172,6 +182,14 @@ def cyl_z(x, y, z0, z1, d, seg=None):
     return Manifold.cylinder(z1 - z0, d / 2, d / 2, seg or P["SEG"]).translate((x, y, z0))
 
 
+def hole_down(x, y, z_top, depth, d, seg=24):
+    """A blind hole from z_top down, ending in a 45° cone: the pod prints cap face down, so the hole's end is a roof,
+    and a cone is a roof the printer builds without support (a flat end is not)."""
+    r = d / 2
+    return (Manifold.cylinder(depth + 1.0, r, r, seg).translate((x, y, z_top - depth))
+            + Manifold.cylinder(r, 0.0, r, seg).translate((x, y, z_top - depth - r)))
+
+
 def union(parts):
     parts = [p for p in parts if p is not None]
     return Manifold.batch_boolean(parts, OpType.Add) if len(parts) > 1 else parts[0]
@@ -251,24 +269,40 @@ def build_cam_pod():
     chan = cyl(p_ch, T + c * (rc + 5.0), rc)
     u = unit(np.cross(zh, a))                                   # across the bore, level, outward and forward
     ps = -a * P["SET_SCREW_AT"]
-    setscrew = teardrop(ps, ps + u * 40.0, P["PILOT_D"] / 2, -zh)
+    # The set screw's hole runs level, across the layers. From the bore outward: a 1 mm neck the screw passes and
+    # the insert stops at, the insert (or a loose-cut thread), then a recess to the outside for the hex key. The
+    # screw is a headless M3 set screw: a cap screw's head would seat in the recess before its tip met the camera.
+    ins = P["USE_INSERTS"] > 0.5
+    ins_d, ins_l, ins_w = P["INSERT"]
+    neck = 1.0 if ins else 0.0
+    thr_d, thr_l = (ins_d, ins_l + 1.0) if ins else (P["SET_PILOT_D"], 6.0)
+    s0, s1 = rb + neck, rb + neck + thr_l                       # the thread, measured from the bore's axis
+    setscrew = union([teardrop(ps, ps + u * (s0 + 0.2), 1.6, -zh),
+                      teardrop(ps + u * s0, ps + u * (s1 + 0.01), thr_d / 2, -zh),
+                      teardrop(ps + u * s1, ps + u * 60.0, P["SET_CBORE_D"] / 2, -zh)])
     hollow = union([bore, chan, setscrew])
+    probe = verts(cyl(ps, ps + u * 60.0, 0.2, 12) ^ solid)      # where the hole leaves the pod, along u
+    if not len(probe):
+        raise SystemExit("the set screw's hole misses the pod: check SET_SCREW_AT")
+    set_exit = float(np.max((probe - ps) @ u))
 
-    # two M3 pilots from the cap face, in solid plastic at least 2 mm from every cavity, as far apart as they go
+    # two M3 fixings from the cap face, in solid plastic clear of every cavity, as far apart as they go
     bb = solid.bounding_box()
+    boss_d = ins_d + 2 * ins_w if ins else P["PILOT_D"] + 4.0
     cands = []
     for x in np.arange(bb[0] + 4.0, bb[3] - 4.0 + 1e-9, 1.5):
         for y in np.arange(bb[1] + 4.0, bb[4] - 4.0 + 1e-9, 1.5):
-            boss = cyl_z(x, y, z_m - P["PILOT_DEPTH"] - 2.0, z_m, P["PILOT_D"] + 4.0, 24)
+            boss = cyl_z(x, y, z_m - P["PILOT_DEPTH"] - 2.0, z_m, boss_d, 24)
             if (boss - solid).volume() < 1e-3 and overlap(boss, hollow) < 1e-3:
                 cands.append((float(x), float(y)))
     if len(cands) < 2:
-        raise SystemExit("no room for the two pilot holes: raise WALL or PLATE_T, or check the camera numbers")
+        raise SystemExit("no room for the two cap screws: raise WALL or PLATE_T, or check the camera numbers")
     pts = np.array(cands)
     dist = np.linalg.norm(pts[:, None, :] - pts[None, :, :], axis=2)
     i, j = np.unravel_index(np.argmax(dist), dist.shape)
     pilots = [tuple(pts[i]), tuple(pts[j])]
-    holes = union([cyl_z(x, y, z_m - P["PILOT_DEPTH"], z_m + 1.0, P["PILOT_D"], 24) for x, y in pilots])
+    holes = union([hole_down(x, y, z_m, P["PILOT_DEPTH"], 3.2 if ins else P["PILOT_D"]) for x, y in pilots]
+                  + ([hole_down(x, y, z_m, ins_l + 1.0, ins_d) for x, y in pilots] if ins else []))
     pod = solid - hollow - holes
 
     # dummy camera: lip and lens in front of the face, the body in the bore, the cable up the channel into the mirror
@@ -299,7 +333,9 @@ def build_cam_pod():
         bore=bore.translate(tr), chan=chan.translate(tr), lens=shift.copy(),
         pilots=[(x + shift[0], y + shift[1]) for x, y in pilots],
         channel_exit=(T + shift), channel_cut=[cut[3] - cut[0], cut[4] - cut[1]],
-        bend=angle(-a, c), set_screw_dir=u,
+        bend=angle(-a, c), set_screw_dir=u, set_screw=dict(s0=s0, s1=s1, exit=set_exit, thr_d=thr_d, ins=ins),
+        set_wall=(cyl(ps + u * (s0 + 0.05), ps + u * s1, thr_d / 2 + (ins_w if ins else 1.6) - 0.03)
+                  - setscrew).translate(tr), boss_d=boss_d,
         bore_wall=cyl(-a * 0.5, a * s_end, rb + P["WALL"] - 0.3).translate(tr),
         chan_wall=cyl(p_ch + c * (rb - rc + 2.0), T + c * (rc + 5.0), rc + P["WALL"] - 0.3).translate(tr)
         .trim_by_plane((0, 0, -1), 0.0),
@@ -346,21 +382,55 @@ def build_led_pod(sign):
 
 
 # ------------------------------------------------------------------------------------------------- export
-def write_stl(man, path):
+def stl_triangles(man):
+    """The triangles to write, and each corner's id once vertices are joined by position (0.1 µm, on the float32
+    values an STL stores): that is all a slicer, or run_checks.py, has to go on.
+    Where faces in one plane were joined, manifold3d can leave a zero-area fold: two triangles on the same three points
+    of one line, facing opposite ways. They enclose nothing, but they make an edge look shared four times, so they are
+    left out. Nothing else is touched: a mesh without folds is written exactly as manifold3d made it."""
     mesh = man.to_mesh()
     v = np.asarray(mesh.vert_properties, dtype=np.float64)[:, :3]
-    t = np.asarray(mesh.tri_verts, dtype=np.int64)
-    tri = v[t]
+    tri = v[np.asarray(mesh.tri_verts, dtype=np.int64)]
+    p = tri.astype(np.float32).astype(np.float64)
+    _, inv = np.unique(np.round(p.reshape(-1, 3) / 1e-4).astype(np.int64), axis=0, return_inverse=True)
+    f = inv.reshape(-1, 3)
+    keep = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])       # not collapsed to a point or a line
+    edge = np.stack([p[:, 1] - p[:, 0], p[:, 2] - p[:, 1], p[:, 0] - p[:, 2]], axis=1)
+    longest = np.linalg.norm(edge, axis=2).max(axis=1)
+    height = np.linalg.norm(np.cross(edge[:, 0], edge[:, 1]), axis=1) / np.where(longest == 0, 1, longest)
+    facing = {}
+    for i in np.flatnonzero(keep & (height < 1e-4)):                               # its three corners on one line
+        a = int(np.argmin(f[i]))
+        way = bool(f[i][(a + 1) % 3] < f[i][(a + 2) % 3])
+        facing.setdefault(tuple(sorted(f[i].tolist())), {True: [], False: []})[way].append(int(i))
+    for both in facing.values():
+        for i, j in zip(both[True], both[False]):                                  # one facing each way: a fold
+            keep[i] = keep[j] = False
+    return tri[keep], f[keep]
+
+
+def write_stl(man, path):
+    tri, _ = stl_triangles(man)
     n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     ln = np.linalg.norm(n, axis=1, keepdims=True)
     n = n / np.where(ln == 0, 1, ln)
-    rec = np.zeros(len(t), dtype=[("n", "<f4", (3,)), ("v", "<f4", (3, 3)), ("a", "<u2")])
+    rec = np.zeros(len(tri), dtype=[("n", "<f4", (3,)), ("v", "<f4", (3, 3)), ("a", "<u2")])
     rec["n"], rec["v"] = n, tri
     with open(path, "wb") as fh:
         fh.write(b"Yaris iA v2 mounts (make_mounts.py), mm".ljust(80, b" "))
-        fh.write(np.uint32(len(t)).tobytes())
+        fh.write(np.uint32(len(tri)).tobytes())
         fh.write(rec.tobytes())
-    return len(t)
+    return len(tri)
+
+
+def closed_by_position(man):
+    """True if the STL's triangles close up: every edge used exactly once in each direction. manifold3d's own
+    status says nothing about that (see stl_triangles)."""
+    _, f = stl_triangles(man)
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    _, cnt = np.unique(np.sort(e, axis=1), axis=0, return_counts=True)
+    _, dcnt = np.unique(e, axis=0, return_counts=True)
+    return bool(len(f) and np.all(cnt == 2) and np.all(dcnt == 1))
 
 
 def to_print(name, m):
@@ -380,15 +450,17 @@ def run_checks(parts, cam, leds):
 
     for name, m in parts.items():
         st = str(m.status())
-        check(f"{name}: valid solid", st.endswith("NoError") and m.volume() > 0,
-              f"{st.split('.')[-1]}, {m.volume() / 1000:.1f} cm³, genus {m.genus()}")
         pm = to_print(name, m)
+        shut = closed_by_position(pm) and closed_by_position(m)
+        check(f"{name}: valid solid", st.endswith("NoError") and m.volume() > 0 and shut,
+              f"{st.split('.')[-1]}, {m.volume() / 1000:.1f} cm³, genus {m.genus()}"
+              + ("" if shut else "; its STL is NOT closed (an edge is not shared by exactly two triangles)"))
         b = pm.bounding_box()
         size = (b[3] - b[0], b[4] - b[1], b[5] - b[2])
-        bed = P["BED"]
-        check(f"{name}: fits a {bed[0]:.0f} × {bed[1]:.0f} bed, flat face down", size[0] <= bed[0] - 5 and
-              size[1] <= bed[1] - 5 and size[2] <= bed[2] and abs(b[2]) < 1e-6,
-              f"print size {size[0]:.1f} × {size[1]:.1f} × {size[2]:.1f} mm")
+        bed, brim = P["BED"], P["BRIM"]
+        check(f"{name}: fits the Kobra S1's {bed[0]:.0f} × {bed[1]:.0f} bed with its brim, flat face down",
+              size[0] + 2 * brim <= bed[0] and size[1] + 2 * brim <= bed[1] and size[2] <= bed[2] and abs(b[2]) < 1e-6,
+              f"print size {size[0]:.1f} × {size[1]:.1f} × {size[2]:.1f} mm, {brim:g} mm brim")
         if name != "cam_drill_guide":
             area = overhang_area(pm)
             check(f"{name}: prints without supports", area <= OVERHANG_AREA_MAX,
@@ -415,8 +487,22 @@ def run_checks(parts, cam, leds):
           f"wall shortfall {wb:.2f} mm³ (bore), {wc:.2f} mm³ (channel)")
     (x1, y1), (x2, y2) = cam["pilots"]
     gap = math.hypot(x2 - x1, y2 - y1)
-    check("two M3 pilots in solid plastic, clear of the cavities", gap >= 25.0,
-          f"{P['PILOT_DEPTH']:g} mm deep, ≥ 2 mm from the bore and the channel, {gap:.1f} mm apart")
+    ss = cam["set_screw"]
+    into = (f"M3 × {P['INSERT'][1]:g} heat-set inserts (hole Ø{P['INSERT'][0]:g}, ≥ {P['INSERT'][2]:g} mm of wall)"
+            if ss["ins"] else f"Ø{P['PILOT_D']:g} pilots")
+    check("two M3 cap screws in solid plastic, clear of the cavities", gap >= 25.0,
+          f"{into} at the cap face, holes {P['PILOT_DEPTH']:g} mm deep in Ø{cam['boss_d']:g} of solid plastic, "
+          f"{gap:.1f} mm apart")
+    # the set screw: its tip on the camera, its other end still in the thread and below the pod's surface
+    tip = P["CAM_D"] / 2
+    end = tip + P["SET_SCREW_L"]
+    bite = min(end, ss["s0"] + (P["INSERT"][1] if ss["ins"] else ss["s1"] - ss["s0"])) - ss["s0"]
+    thin = (cam["set_wall"] - pod).volume()
+    check("set screw reaches the camera from its recess", bite >= 4.0 and end <= ss["exit"] - 0.5 and thin < 0.05,
+          f"M3 × {P['SET_SCREW_L']:g} set screw: {bite:.1f} mm in the "
+          + ("insert" if ss["ins"] else f"Ø{ss['thr_d']:g} thread") + f", its end {ss['exit'] - end:.1f} mm below the "
+          f"pod's surface in a Ø{P['SET_CBORE_D']:g} recess {ss['exit'] - ss['s1']:.1f} mm deep; wall shortfall round "
+          f"the thread {thin:.2f} mm³")
     check("cable channel passes the USB plug and climbs steeply", P["PLUG_PASS_D"] <= 2 * cam["rc"] + 1e-6 and
           P["CHANNEL_SLOPE"] >= 45.0, f"Ø{2 * cam['rc']:.1f} mm at {P['CHANNEL_SLOPE']:g}° above horizontal; "
           f"the cable turns {cam['bend']:.0f}° out of the camera")
@@ -502,12 +588,18 @@ def main():
                 cable=f"Ø{max(cam['channel_cut']) + 1:.0f} mm (step drill), where the channel meets the cap: "
                       f"{cam['channel_cut'][0]:.1f} × {cam['channel_cut'][1]:.1f} mm",
                 screws=f"2 × Ø{P['SCREW_CLEAR']:g} mm, {math.dist(*cam['pilots']):.1f} mm apart",
-                screw="2 × M3 × 12 pan head from inside the mirror into the pod's pilots, plus 3M 5952 VHB",
+                screw="2 × M3 × 12 pan head from inside the mirror into the pod's "
+                      + ("M3 × %g heat-set inserts" % P["INSERT"][1] if P["USE_INSERTS"] > 0.5 else "pilots")
+                      + ", plus 3M 5952 VHB on a primed cap",
                 guide="print_cam_drill_guide.stl, the arrow points rearward and its flat side faces the car"),
             camera=dict(body_d=P["CAM_D"], lip_d=P["CAM_LIP_D"], lip_t=P["CAM_LIP_T"], body_l=P["CAM_BODY_L"],
                         plug_pass_d=P["PLUG_PASS_D"]),
-            set_screw="M3 × 6 set screw (or M3 × 8 with a dab of RTV under its head) against the body; then a bead "
-                      "of neutral-cure RTV round the lip"),
+            set_screw=f"M3 × {P['SET_SCREW_L']:g} set screw (headless) against the body, through "
+                      + ("an M3 × %g heat-set insert" % P["INSERT"][1] if P["USE_INSERTS"] > 0.5 else "a cut thread")
+                      + f" at the bottom of a Ø{P['SET_CBORE_D']:g} recess; fill the recess with neutral-cure RTV, "
+                      "then a bead of it round the lip",
+            inserts=("3 per pod: 2 at the cap face, 1 for the set screw (M3 × %g, CNC Kitchen / ruthex RX-M3x5.7)"
+                     % P["INSERT"][1]) if P["USE_INSERTS"] > 0.5 else "none (USE_INSERTS=0)"),
         led_pods={side: dict(frame_to_car=_r(L["R"], 5), at_m=_r(L["at"]), axis=_r(L["d"], 5),
                              axis_car=_r(L["R"] @ L["d"], 5), tilt_from_sail_deg=round(L["beta"], 1),
                              led_tip_mm=_r(L["tip"], 2), size_mm=_r(np.subtract(L["pod"].bounding_box()[3:],

@@ -14,7 +14,8 @@
     "width_with_ears": 126.0,
     "height": 124.0,
     "behind_plate": 50.5,
-    "clear_pocket_depth_needed": 55.5
+    "behind_lid": 10.0,
+    "clear_pocket_depth_needed": 62.5
   },
   "z_levels_mm": {
     "lip_front": 2.3,
@@ -38,8 +39,8 @@
       114.4
     ],
     "screws": "4× M3 × 6 from behind, through the ears into the bezel's bosses",
-    "cable_slot": "12 × 24 mm in the plate, 75.5-87.7 mm right of centre, 39-63 mm up: the HDMI flat cable and the micro-USB lead go through it into the pocket, then into the box through the slot above the USB window",
-    "intake_slots_mm2": 771
+    "cable_slot": "12 × 24 mm in the plate, 75.5-87.7 mm right of centre, 39-63 mm up: the HDMI flat cable and the micro-USB lead go through it into the pocket, then into the box through the 16 × 5 mm slot above the USB jacks",
+    "intake_slots_mm2": 755
   },
   "front_view_mm": {
     "bezel": [
@@ -137,26 +138,26 @@
     "bezel_screws": [
       [
         -61.5,
-        59.5
+        59.2
       ],
       [
         61.5,
-        59.5
+        59.2
       ],
       [
         -61.5,
-        -59.5
+        -59.2
       ],
       [
         61.5,
-        -59.5
+        -59.2
       ],
       [
         -95.38,
         -25.0
       ],
       [
-        96.1,
+        95.8,
         -50.5
       ]
     ],
@@ -169,18 +170,18 @@
     "usb_wing": [
       102.8,
       135.7,
-      -17.1,
-      64.1
+      -17.4,
+      63.8
     ],
     "usb_holes": [
       [
         135.7,
-        43.0,
+        42.7,
         25.8
       ],
       [
         135.7,
-        4.0,
+        3.7,
         25.8
       ]
     ]
@@ -203,33 +204,37 @@
     "outline": "100 × 100 mm, parts face the lid, 4× M3 on 92 × 92 into the posts",
     "max_part_height_mm": 16.0,
     "fan_zone": "32 × 32 mm centred at template [45.0, 46.0] (mm from the top-left, parts side up): parts ≤ 6 mm",
-    "sma_strip": "14 mm into the board × 12 mm along the edge, on the edge away from the Pi's ports, centred 34.5 mm below the board's top edge: no parts",
+    "fan_screws": "within 4 mm of the four fan screws at template [[57.0, 58.0], [57.0, 34.0], [33.0, 58.0], [33.0, 34.0]]: parts ≤ 4.5 mm (the screws' heads hang 5.85 mm above the board)",
+    "sma_strip": "under the antenna plug and its lead (template x 73.1-83.5, y 35.0-51.5; x 78.3-100.0, y 36.5-41.5): parts ≤ 5 mm",
     "corners": "10 × 10 mm round each mounting hole: no through-hole pins (posts and ribs underneath)",
     "pins_below_mm": 2.5
   },
   "hardware": {
-    "display_to_bezel": "4× M3 × 6 pan or button head, from behind through the display's ears",
-    "bezel_to_plate": "6× M3 × 10 from the back of the plate into 2.6 mm pilots",
+    "display_to_bezel": "4× M3 × 6 pan or button head, from behind through the display's ears (self-tapped, snug only)",
+    "bezel_to_plate": "6× M3 × 8 from the back of the plate into M3 × 5.7 heat-set inserts",
     "pi_to_posts": "4× M2.5 × 6 into 2.2 mm pilots",
-    "lid_to_box": "4× M3 × 12 into the ears",
-    "pcb_to_posts": "4× M3 × 6",
-    "fan": "30 mm 5 V fan from the black Pi case, 4× M3 × 16 + nuts, blowing OUT through the lid",
+    "lid_to_box": "4× M3 × 8 into M3 × 5.7 heat-set inserts in the ears (M3 × 10 where a P-clip sits under the head)",
+    "pcb_to_posts": "4× M3 × 6 into M3 × 5.7 heat-set inserts",
+    "inserts": "17× M3 × 5.7 heat-set inserts, Ø4.6 outside (CNC Kitchen / ruthex RX-M3x5.7): bezel 6, lid ears 4, PCB posts 4, wing 3",
+    "fan": "30 mm 5 V fan from the black Pi case, blowing OUT through the lid: 4× M3 × 16 button head from INSIDE (heads under the fan) + washers and nuts outside the lid, for a 10 mm thick fan; never from outside (the screw ends would reach the carrier's inductor L201)",
     "amps": "4× M4 nuts in the bottom bosses, M4 × 10 (RAM-B-202U round base, or a car bracket)",
+    "antenna": "RG316 lead, 30 cm or longer: a RIGHT-ANGLE SMA plug on the CC1101 module's jack, an SMA jack for the whip at the far end. It leaves straight through the notch in the wall away from the Pi's ports; one small cable tie pulled tight round it just inside the wall and one just outside (over a turn of tape) stop it there. No bulkhead, no pigtail",
+    "strain_relief": "2× nylon P-clips (6 mm) under the port-side lid screws: one for the two camera leads and the touch lead, one for the harness",
     "piezo": "pressed into the 3 fingers on the bezel's skin (face on their 2 mm ledges), a dab of RTV on each; leads up the right cavity and out through the plate's slot",
-    "usb_wing": "3× M3 × 10 socket cap from inside the bezel's right cavity (before the display goes in), VHB on its back to the trim",
+    "usb_wing": "3× M3 × 8 socket cap from inside the bezel's right cavity (before the display goes in) into M3 × 5.7 heat-set inserts, VHB on its back to the trim",
     "usb_passthrough": "2× ALTW USB 3.0 passthroughs with their own hex nuts, tightened on the bench before the wing screws onto the bezel (the double-D flats stop them turning)"
   },
   "buzzer": {
     "part": "12 V active piezo Ø23.2 × 12 mm (MEASURE yours)",
     "where": "in the bezel's right cavity below the display's plugs and the wing's bottom screw, centre [87.38, -32.0] mm (right of / above the bezel's centre), held by 3 fingers on the skin",
-    "fires_through": "5 right intake slots (151 mm² open), 2.0 mm behind the bezel's skin",
+    "fires_through": "5 right intake slots (145 mm² open), 2.0 mm behind the bezel's skin",
     "wiring": "J4 (BUZ) on the carrier: pin 3 + and pin 4 - only; the button pins 1-2 stay unused",
     "behaviour": "blind-spot beeps auto-mute after 4 s (the side LED keeps flashing); a TPMS warning beeps twice, then only the screen shows it"
   },
   "usb_passthrough": {
     "count": 2,
     "hole": "2× Ø25.8 mm (v1 CFG.USB_HOLE_DIAMETER) × 23.8 mm double-D (measured 25.16 thread, 23.28 flats), in the wing's end wall",
-    "faces": "the passenger side (+X), stacked vertically at Y = 43 and 4 mm (39 mm pitch)",
+    "faces": "the passenger side (+X), stacked vertically at Y = 42.7 and 3.7 mm (39 mm pitch)",
     "wing_mm": [
       32.9,
       81.2,
@@ -237,12 +242,12 @@
     ],
     "socket_reach_right_of_bezel_mm": 40.9,
     "wing_front_proud_of_bezel_mm": 15.1,
-    "cable": "the lower cable climbs behind the centre screw post inside the wing; both cables enter the bezel through one side opening (hidden by the wing), cross above the display's plugs, and drop through the plate's cable slot into the pocket (car USB port + second USB / flush 12 V charger)",
+    "cable": "the lower cable climbs behind the centre screw post inside the wing; both cables are laid into one notch in the bezel's side wall (hidden by the wing), cross above the display's plugs, and drop through the plate's cable slot into the pocket (car USB port + second USB / flush 12 V charger)",
     "assembly": [
       "fit BOTH USB passthroughs into the wing on the bench first (double-D flats lock them; tighten the nuts with two flats level so they clear the trim, or from outside if rear-mounted)",
-      "bezel face down: feed both plugs through the bezel's side opening (one after the other) and screw the wing on with 3× M3 × 10 from inside the right cavity",
+      "bezel face down: lay both cables into the notch in the bezel's side wall and screw the wing on with 3× M3 × 8 from inside the right cavity",
       "fit the piezo and the display, then thread BOTH USB plugs through the plate's cable slot FIRST (one after the other), before the display's leads and piezo wires",
-      "fit the plate (6× M3 × 10)"
+      "fit the plate (6× M3 × 8)"
     ],
     "measure": [
       "thread Ø 25.16 mm and double-D flats 23.28 mm (already measured from your caliper photos)",
@@ -254,6 +259,251 @@
       "the male plug's moulding (w × t × length)",
       "free flat trim right of the bezel's edge (≥ wing size) and anything in front of it"
     ]
+  },
+  "raspberry_pi": {
+    "source": "https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-mechanical-drawing.pdf",
+    "jacks_through_wall": {
+      "usb2": {
+        "opening_mm": [
+          15.91,
+          17.2
+        ],
+        "jack_mm": [
+          14.71,
+          16.0
+        ]
+      },
+      "usb3": {
+        "opening_mm": [
+          15.7,
+          17.2
+        ],
+        "jack_mm": [
+          14.5,
+          16.0
+        ]
+      },
+      "ethernet": {
+        "opening_mm": [
+          16.72,
+          14.7
+        ],
+        "jack_mm": [
+          15.52,
+          13.5
+        ]
+      }
+    },
+    "jack_clearance_mm": 0.6,
+    "fitting": "set the Pi on its four posts short of the port-side wall, slide it until the jacks sit in their openings, then drive the 4× M2.5 × 6",
+    "hdmi_port": "HDMI0",
+    "plug_gap_mm": 0.15,
+    "sd_slot_mm": [
+      14.0,
+      4.0
+    ],
+    "sd_card": "pull it with tweezers through the slot in the wall away from the ports; push a new one in the same way until it stops"
+  },
+  "pcb_bay_mm": {
+    "edge_gap": 3.5,
+    "bottom_gap": 15.5,
+    "lid_above_board": 17.5,
+    "fan": {
+      "centre": [
+        45.0,
+        46.0
+      ],
+      "size": 30.0,
+      "thick": 10.0,
+      "grille_d": 28.0,
+      "screws": [
+        [
+          57.0,
+          58.0
+        ],
+        [
+          57.0,
+          34.0
+        ],
+        [
+          33.0,
+          58.0
+        ],
+        [
+          33.0,
+          34.0
+        ]
+      ],
+      "screw_zone": [
+        8.0,
+        4.5
+      ],
+      "under_fan": 7.5
+    },
+    "lid_cable_exit": [
+      19.0,
+      41.0,
+      101.5,
+      109.5
+    ],
+    "antenna": {
+      "jack": [
+        78.3,
+        46.0
+      ],
+      "lead_y": 39.0,
+      "above_board": 11.6,
+      "float": 1.0,
+      "plug": [
+        15.5,
+        12.0,
+        15.0,
+        9.3
+      ],
+      "nut_on": 5.0,
+      "free_cable": 10.2,
+      "notch": [
+        4.6,
+        8.2
+      ],
+      "zone": [
+        [
+          73.15,
+          35.0,
+          83.45,
+          51.5
+        ],
+        [
+          78.3,
+          36.5,
+          100.0,
+          41.5
+        ]
+      ]
+    },
+    "post_d": 7.6
+  },
+  "airflow_mm2": {
+    "intake_slots": 755,
+    "behind_display": 1426,
+    "plate_windows": 3355,
+    "round_pcb": 2708,
+    "fan_inlet_worst": 132,
+    "grille": 392,
+    "grille_annulus": 249,
+    "fan_annulus": 389,
+    "exhaust": 880,
+    "leak": 249,
+    "fan_inlet_board": 308
+  },
+  "openings_into_box": [
+    {
+      "what": "USB 2 jack clearance",
+      "mm": [
+        0.6,
+        15.91
+      ],
+      "closed_by": ""
+    },
+    {
+      "what": "USB 3 jack clearance",
+      "mm": [
+        0.6,
+        15.7
+      ],
+      "closed_by": ""
+    },
+    {
+      "what": "Ethernet jack clearance",
+      "mm": [
+        0.6,
+        16.72
+      ],
+      "closed_by": ""
+    },
+    {
+      "what": "display-lead slot",
+      "mm": [
+        5.0,
+        16.0
+      ],
+      "closed_by": ""
+    },
+    {
+      "what": "micro-SD slot",
+      "mm": [
+        4.0,
+        14.0
+      ],
+      "closed_by": ""
+    },
+    {
+      "what": "fan grille gap",
+      "mm": [
+        2.5,
+        28.0
+      ],
+      "closed_by": ""
+    },
+    {
+      "what": "plate windows",
+      "mm": [
+        16.0,
+        82.0
+      ],
+      "closed_by": "behind the display"
+    },
+    {
+      "what": "lid cable exit",
+      "mm": [
+        8.0,
+        22.0
+      ],
+      "closed_by": "split grommet + harness"
+    },
+    {
+      "what": "antenna-lead notch",
+      "mm": [
+        4.6,
+        8.2
+      ],
+      "closed_by": "the lid's tongue and the lead"
+    },
+    {
+      "what": "AMPS holes",
+      "mm": [
+        4.4,
+        4.4
+      ],
+      "closed_by": "M4 screws, or tape when unused"
+    }
+  ],
+  "printing": {
+    "printer": "Anycubic Kobra S1 (enclosed), bed 250 × 250 × 250 mm",
+    "material": "ASA (or ABS); PETG only for a test fit; never PLA",
+    "brim_mm": 10.0,
+    "supports": "none",
+    "longest_bridge_mm": 20.0,
+    "shrink": "set the slicer's ASA shrinkage compensation from the gauge: its outside must measure 173.9 × 133.0 mm within 0.2 mm",
+    "order": [
+      "print_ts7_gauge.stl (45 min): seat it on the back of the display",
+      "print_bezel.stl",
+      "print_housing.stl",
+      "print_lid.stl",
+      "print_usb_wing.stl"
+    ]
+  },
+  "test_prints": {
+    "ts7_gauge": {
+      "file": "stl/print_ts7_gauge.stl",
+      "size_mm": [
+        173.9,
+        133.0,
+        4.6
+      ],
+      "volume_cm3": 16.4,
+      "use": "display face down on a cloth, the gauge on its back, pegs into the four ear holes: it must drop on without force and sit flat on all four ears. If it does not, measure, --set, regenerate"
+    }
   },
   "parameters": {
     "MOD_W": 165.3,
@@ -306,7 +556,22 @@
     "PI_POST_H": 5.0,
     "PI_BOARD_T": 1.4,
     "PI_TOP_H": 17.0,
-    "JACK_OVER": 2.5,
+    "JACK_CLR": 0.6,
+    "PI_HDMI_PORT": 0.0,
+    "PI_HDMI_PLUG": [
+      22.0,
+      17.3,
+      4.0
+    ],
+    "PI_USBC_PLUG": [
+      13.0,
+      12.0,
+      10.0
+    ],
+    "SD_SLOT": [
+      14.0,
+      4.0
+    ],
     "PCB_W": 100.0,
     "PCB_T": 1.6,
     "PCB_HOLE_IN": 4.0,
@@ -319,24 +584,41 @@
       46.0
     ],
     "FAN_ZONE_H": 6.0,
-    "SMA_FROM_TOP": 38.0,
-    "SMA_PCB_KEEP": [
-      14.0,
-      12.0
+    "FAN_SCREW_ZONE": [
+      8.0,
+      4.5
     ],
+    "ANT_PLUG": [
+      15.5,
+      12.0,
+      15.0,
+      9.3
+    ],
+    "ANT_NUT_ON": 5.0,
+    "ANT_JACK_H": 11.6,
+    "ANT_FLOAT": 1.0,
+    "ANT_LID_RELIEF": 1.0,
+    "ANT_UNDER": 5.0,
+    "COAX_D": 2.6,
+    "COAX_BEND_R": 13.0,
+    "ANT_NOTCH_W": 4.6,
     "BEZEL_W": 205.6,
     "BEZEL_SIDE": 3.0,
     "BEZEL_TB": 2.0,
+    "EDGE_R": 3.0,
+    "EDGE_CH": 1.2,
     "MOD_CLR": 0.3,
     "LIP_T": 2.0,
     "LIP_GAP": 0.3,
     "LIP_COVER": 2.0,
     "BOSS_D": 7.0,
+    "SCREW_BOSS_D": 7.6,
     "WALL": 2.5,
     "PLATE_T": 3.0,
     "LID_T": 2.5,
     "LID_GAP": 1.5,
     "BOX_TOP_GAP": 4.0,
+    "BEHIND_LID": 10.0,
     "CSLOT": [
       0.8,
       12.2,
@@ -346,16 +628,24 @@
     "CSLOT_R": 2.5,
     "SIDE_SLOT": [
       16.0,
-      24.0
+      5.0
     ],
     "SLOT_W": 2.5,
+    "FINGER_MAX": 5.6,
+    "USE_INSERTS": 1.0,
+    "INSERT": [
+      4.0,
+      5.7,
+      1.6
+    ],
     "PILOT_D": 2.6,
     "PI_PILOT_D": 2.2,
     "CLEAR_D": 3.4,
     "FAN": 30.0,
     "FAN_T": 10.0,
     "FAN_HOLE": 24.0,
-    "SMA_D": 6.6,
+    "FAN_HUB": 17.0,
+    "GRILLE_BAR": 1.4,
     "CABLE_SLOT": [
       22.0,
       8.0
@@ -397,60 +687,65 @@
       8.5
     ],
     "PASS_YS": [
-      43.0,
-      4.0
+      42.7,
+      3.7
     ],
     "WING_WALL": 2.5,
-    "WING_SCREW": 2.2,
+    "WING_SCREW": 2.0,
     "TRIM_RIGHT": [
       36.0,
       86.0
     ],
     "BED": [
-      220.0,
-      220.0,
+      250.0,
+      250.0,
       250.0
     ],
+    "BRIM": 10.0,
     "SEG": 40
   },
   "volumes_cm3": {
-    "bezel": 47.1,
-    "housing": 138.8,
-    "lid": 35.2,
-    "usb_wing": 20.3
+    "bezel": 46.6,
+    "housing": 140.1,
+    "lid": 34.9,
+    "usb_wing": 20.0
   },
   "files": {
     "print_bezel": {
       "file": "stl/print_bezel.stl",
-      "triangles": 4660
+      "triangles": 4994
     },
     "print_housing": {
       "file": "stl/print_housing.stl",
-      "triangles": 7526
+      "triangles": 7720
     },
     "print_lid": {
       "file": "stl/print_lid.stl",
-      "triangles": 2088
+      "triangles": 2198
     },
     "print_usb_wing": {
       "file": "stl/print_usb_wing.stl",
-      "triangles": 1016
+      "triangles": 1672
+    },
+    "print_ts7_gauge": {
+      "file": "stl/print_ts7_gauge.stl",
+      "triangles": 912
     },
     "asm_bezel": {
       "file": "stl/asm_bezel.stl",
-      "triangles": 4660,
+      "triangles": 4994,
       "color": "#1f2937",
       "label": "Bezel: front frame, the display hangs on its 4 bosses; intake slots beside the screen; 3 fingers hold the piezo behind the right slots (print face down)"
     },
     "asm_housing": {
       "file": "stl/asm_housing.stl",
-      "triangles": 7526,
+      "triangles": 7720,
       "color": "#334155",
       "label": "Housing: plate + rear box for the Pi and the PCB (print plate down)"
     },
     "asm_lid": {
       "file": "stl/asm_lid.stl",
-      "triangles": 2088,
+      "triangles": 2198,
       "color": "#475569",
       "label": "Lid: 30 mm exhaust fan + cable exit (print outside face down)"
     },
@@ -468,7 +763,7 @@
     },
     "asm_pi": {
       "file": "stl/asm_pi.stl",
-      "triangles": 756,
+      "triangles": 788,
       "color": "#15803d",
       "label": "Raspberry Pi 4 with its plugs: micro-HDMI adapter, 90° USB-C, 40-pin ribbon IDC (dummy)"
     },
@@ -480,7 +775,7 @@
     },
     "asm_pcb_parts": {
       "file": "stl/asm_pcb_parts.stl",
-      "triangles": 88,
+      "triangles": 756,
       "color": "#f59e0b",
       "label": "PCB part-height budget (dummy)"
     },
@@ -498,13 +793,13 @@
     },
     "asm_usb_wing": {
       "file": "stl/asm_usb_wing.stl",
-      "triangles": 1016,
+      "triangles": 1672,
       "color": "#1f2937",
       "label": "Twin USB wing: holds both car USB passthroughs beside the bezel, v1's Ø25.8 × 23.8 double-D cuts (print front face down)"
     },
     "asm_usb_pass": {
       "file": "stl/asm_usb_pass.stl",
-      "triangles": 2814,
+      "triangles": 2818,
       "color": "#94a3b8",
       "label": "Both v1 USB passthroughs (ALTW 25.16 / 23.28 double-D): sockets facing right, both cables into the pocket (dummy)"
     },
@@ -512,49 +807,84 @@
       "file": "stl/asm_wing_screws.stl",
       "triangles": 948,
       "color": "#cbd5e1",
-      "label": "3× M3 × 10 from inside the bezel into the wing's top, centre and bottom bosses (dummy)"
+      "label": "3× M3 from inside the bezel into the wing's top, centre and bottom bosses (dummy)"
     }
   },
   "checks": [
     {
       "check": "bezel: valid solid",
       "ok": true,
-      "detail": "NoError, 47.1 cm³, genus 40"
+      "detail": "NoError, 46.6 cm³, genus 39"
     },
     {
-      "check": "bezel: fits a 220 × 220 bed",
+      "check": "bezel: fits the Kobra S1's 250 × 250 bed with its brim",
       "ok": true,
-      "detail": "print size 205.6 × 129.0 × 16.8 mm, flat face on the bed"
+      "detail": "print size 205.6 × 129.0 × 16.8 mm, flat face on the bed, 10 mm brim all round"
+    },
+    {
+      "check": "bezel: prints without supports",
+      "ok": true,
+      "detail": "5 bridges / overhangs past 50°, the longest 4.1 mm (limit 20 mm)"
     },
     {
       "check": "housing: valid solid",
       "ok": true,
-      "detail": "NoError, 138.8 cm³, genus 17"
+      "detail": "NoError, 140.1 cm³, genus 19"
     },
     {
-      "check": "housing: fits a 220 × 220 bed",
+      "check": "housing: fits the Kobra S1's 250 × 250 bed with its brim",
       "ok": true,
-      "detail": "print size 205.6 × 129.0 × 51.0 mm, flat face on the bed"
+      "detail": "print size 205.6 × 129.0 × 51.0 mm, flat face on the bed, 10 mm brim all round"
+    },
+    {
+      "check": "housing: prints without supports",
+      "ok": true,
+      "detail": "17 bridges / overhangs past 50°, the longest 17.2 mm (limit 20 mm)"
     },
     {
       "check": "lid: valid solid",
       "ok": true,
-      "detail": "NoError, 35.2 cm³, genus 15"
+      "detail": "NoError, 34.9 cm³, genus 17"
     },
     {
-      "check": "lid: fits a 220 × 220 bed",
+      "check": "lid: fits the Kobra S1's 250 × 250 bed with its brim",
       "ok": true,
-      "detail": "print size 126.0 × 124.0 × 4.5 mm, flat face on the bed"
+      "detail": "print size 126.0 × 124.0 × 6.1 mm, flat face on the bed, 10 mm brim all round"
+    },
+    {
+      "check": "lid: prints without supports",
+      "ok": true,
+      "detail": "nothing overhangs past 50°"
     },
     {
       "check": "usb_wing: valid solid",
       "ok": true,
-      "detail": "NoError, 20.3 cm³, genus 5"
+      "detail": "NoError, 20.0 cm³, genus 5"
     },
     {
-      "check": "usb_wing: fits a 220 × 220 bed",
+      "check": "usb_wing: fits the Kobra S1's 250 × 250 bed with its brim",
       "ok": true,
-      "detail": "print size 32.9 × 81.2 × 36.9 mm, flat face on the bed"
+      "detail": "print size 32.9 × 81.2 × 36.9 mm, flat face on the bed, 10 mm brim all round"
+    },
+    {
+      "check": "usb_wing: prints without supports",
+      "ok": true,
+      "detail": "5 bridges / overhangs past 50°, the longest 16.4 mm (limit 20 mm)"
+    },
+    {
+      "check": "ts7_gauge: valid solid",
+      "ok": true,
+      "detail": "NoError, 16.4 cm³, genus 1"
+    },
+    {
+      "check": "ts7_gauge: fits the Kobra S1's 250 × 250 bed with its brim",
+      "ok": true,
+      "detail": "print size 173.9 × 133.0 × 4.6 mm, flat face on the bed, 10 mm brim all round"
+    },
+    {
+      "check": "ts7_gauge: prints without supports",
+      "ok": true,
+      "detail": "nothing overhangs past 50°"
     },
     {
       "check": "no clash: bezel / display",
@@ -584,12 +914,12 @@
     {
       "check": "no clash: housing / pi",
       "ok": true,
-      "detail": "overlap -0.000 mm³"
+      "detail": "overlap 0.000 mm³"
     },
     {
       "check": "no clash: housing / pcb",
       "ok": true,
-      "detail": "overlap 0.000 mm³"
+      "detail": "overlap -0.000 mm³"
     },
     {
       "check": "no clash: housing / pcb_parts",
@@ -604,12 +934,12 @@
     {
       "check": "no clash: housing / lid",
       "ok": true,
-      "detail": "overlap 0.000 mm³"
+      "detail": "overlap -0.000 mm³"
     },
     {
       "check": "no clash: housing / screws",
       "ok": true,
-      "detail": "overlap -0.000 mm³"
+      "detail": "overlap 0.000 mm³"
     },
     {
       "check": "no clash: lid / pcb_parts",
@@ -637,14 +967,24 @@
       "detail": "overlap 0.000 mm³"
     },
     {
-      "check": "no clash: sma / pcb_parts",
+      "check": "no clash: ant_lead / pcb_parts",
       "ok": true,
       "detail": "overlap 0.000 mm³"
     },
     {
-      "check": "no clash: sma / housing",
+      "check": "no clash: ant_lead / housing",
       "ok": true,
-      "detail": "overlap -0.000 mm³"
+      "detail": "overlap 0.000 mm³"
+    },
+    {
+      "check": "no clash: ant_lead / lid",
+      "ok": true,
+      "detail": "overlap 0.000 mm³"
+    },
+    {
+      "check": "no clash: ant_lead / fan",
+      "ok": true,
+      "detail": "overlap 0.000 mm³"
     },
     {
       "check": "no clash: bezel / housing",
@@ -729,7 +1069,7 @@
     {
       "check": "no clash: wing_screws / bezel",
       "ok": true,
-      "detail": "overlap -0.000 mm³"
+      "detail": "overlap 0.000 mm³"
     },
     {
       "check": "no clash: wing_screws / cables",
@@ -748,6 +1088,36 @@
     },
     {
       "check": "no clash: wing_screws / buzzer",
+      "ok": true,
+      "detail": "overlap 0.000 mm³"
+    },
+    {
+      "check": "no clash: fan_screws / lid",
+      "ok": true,
+      "detail": "overlap -0.000 mm³"
+    },
+    {
+      "check": "no clash: fan_screws / housing",
+      "ok": true,
+      "detail": "overlap 0.000 mm³"
+    },
+    {
+      "check": "no clash: fan_screws / pcb_parts",
+      "ok": true,
+      "detail": "overlap 0.000 mm³"
+    },
+    {
+      "check": "no clash: fan_screws / pcb",
+      "ok": true,
+      "detail": "overlap 0.000 mm³"
+    },
+    {
+      "check": "no clash: sd_path / housing",
+      "ok": true,
+      "detail": "overlap 0.000 mm³"
+    },
+    {
+      "check": "no clash: pi_hdmi / pi_usbc",
       "ok": true,
       "detail": "overlap 0.000 mm³"
     },
@@ -782,12 +1152,12 @@
       "detail": "3.0 mm"
     },
     {
-      "check": "vent openings finger-safe",
+      "check": "no open hole into the box takes a finger",
       "ok": true,
-      "detail": "33 intake slots 2.5 mm wide (771 mm²); fan grille 2.5 mm gaps"
+      "detail": "33 bezel intake slots 2.5 mm wide (755 mm²); into the rear box: USB 2 jack clearance 0.6 × 15.9; USB 3 jack clearance 0.6 × 15.7; Ethernet jack clearance 0.6 × 16.7; display-lead slot 5 × 16.0; micro-SD slot 4 × 14.0; fan grille gap 2.5 × 28.0 mm, all ≤ 5.6 mm (IEC 61032 probe 19); closed by a part: plate windows (behind the display); lid cable exit (split grommet + harness); antenna-lead notch (the lid's tongue and the lead); AMPS holes (M4 screws, or tape when unused)"
     },
     {
-      "check": "box, ears, 90° USB plugs, display leads, SMA lead and both USB passthrough cables fit the console opening",
+      "check": "box, ears, 90° USB plugs, display leads, antenna lead and both USB passthrough cables fit the console opening",
       "ok": true,
       "detail": "tightest margin 2.6 mm (opening 191 top / 123 bottom × 129)"
     },
@@ -804,7 +1174,7 @@
     {
       "check": "piezo inside the dash unit, behind the right intake slots",
       "ok": true,
-      "detail": "Ø23.2 piezo on 3 fingers from the bezel's skin, its face 2.0 mm behind it (air still flows); 5 slots (151 mm²) in front of it; 0.8 mm clear of the plate"
+      "detail": "Ø23.2 piezo on 3 fingers from the bezel's skin, its face 2.0 mm behind it (air still flows); 5 slots (145 mm²) in front of it; 0.8 mm clear of the plate"
     },
     {
       "check": "both USB passthroughs use the v1 cut (with measured double-D flats)",
@@ -819,7 +1189,7 @@
     {
       "check": "both USB plugs pass every opening (plug #2 alongside cable #1)",
       "ok": true,
-      "detail": "16.5 × 8.5 mm plugs: Ø25.8×23.8 end holes, 25 × 9.5 side opening (19.5 mm free beside cable #1), 12.2 × 24.0 plate slot (0.9 mm spare for plug #2 before display leads)"
+      "detail": "16.5 × 8.5 mm plugs: Ø25.8×23.8 end holes, 25 × 14.25 notch in the bezel's side wall, open to the back (19.5 mm free beside cable #1), 12.2 × 24.0 plate slot (0.9 mm spare for plug #2 before display leads)"
     },
     {
       "check": "twin USB wing fits the trim beside the bezel (MEASURE the trim)",
@@ -827,9 +1197,79 @@
       "detail": "wing 32.9 × 81.2 mm on the trim (assumed 36 × 86 free); sockets end 40.9 mm right of the bezel; wing front 15.1 mm proud of bezel"
     },
     {
-      "check": "wing screws: 3× M3 × 10 from inside the bezel",
+      "check": "wing screws: 3× M3 × 8 from inside the bezel",
       "ok": true,
-      "detail": "through the 3 mm wall, 7 mm into 7.5 mm tabs/post (top, centre, bottom); heads under the skin, clear of the HDMI adapter and piezo"
+      "detail": "through the 3 mm wall, 5 mm into the M3 × 5.7 inserts in 7.5 mm tabs/post (top, centre, bottom); heads under the skin, clear of the HDMI adapter and piezo"
+    },
+    {
+      "check": "Pi 4 jacks through the wall, each in its own opening (Raspberry Pi's drawing)",
+      "ok": true,
+      "detail": "USB 2, USB 3 and Ethernet faces +0.0 mm from the wall's outside; openings 0.6 mm larger than the jacks, the widest 16.7 mm, ≥ 2.2 mm of wall between them; the Pi slides in from 21.5 mm of free space at its SD end"
+    },
+    {
+      "check": "USB-C plug and micro-HDMI adapter fit side by side on the Pi (MEASURE both)",
+      "ok": true,
+      "detail": "0.15 mm between a 12 mm wide USB-C plug and the 17.3 mm wide adapter in HDMI0 (ports 14.8 mm apart); if yours touch, use HDMI1: --set PI_HDMI_PORT=1"
+    },
+    {
+      "check": "micro-SD card comes out through its wall slot",
+      "ok": true,
+      "detail": "14 × 4 mm slot facing the card, 19.0 mm from the wall to the card's end (tweezers); the lid, the harness and the carrier stay on"
+    },
+    {
+      "check": "fan screws: heads under the fan, clear of the PCB parts",
+      "ok": true,
+      "detail": "4× M3 × 16 button head from inside (fan 10 + lid 2.5 + nut 2.4 outside): the heads hang 5.85 mm above the board, over zones kept to 4.5 mm parts; from outside the same screw would end 4.0 mm above the board"
+    },
+    {
+      "check": "heat-set inserts have their wall",
+      "ok": true,
+      "detail": "17 × M3 × 5.7 inserts (hole Ø4 × 6.7 deep): ≥ 1.6 mm of plastic round each (bezel 6, lid ears 4, PCB posts 4, wing 3)"
+    },
+    {
+      "check": "no sharp edge toward the cabin",
+      "ok": true,
+      "detail": "bezel and plate corners R3, 1.2 mm chamfer round the bezel's and the wing's front faces, wing end corners R2.5 (15 probes)"
+    },
+    {
+      "check": "air path: intake, grille and exhaust",
+      "ok": true,
+      "detail": "bezel slots 755 mm² -> behind the display -> plate windows 3355 -> round the PCB 2708 -> fan (blade ring 389) -> grille 249 open in front of the blades (64 %) -> 10 mm behind the lid (880)"
+    },
+    {
+      "check": "the box does not breathe its own exhaust",
+      "ok": true,
+      "detail": "openings between the box and the pocket other than the fan: 249 mm² (jack clearances, display-lead slot, micro-SD slot), 33 % of the intake; plug the plate's cable slot with foam once the cables are in"
+    },
+    {
+      "check": "carrier PCB: outline, holes and keep-outs as in carrier_layout.py",
+      "ok": true,
+      "detail": "100 × 100 mm, 4 holes, fan zone and lid cable exit agree; tallest part 15.8 mm under a 16 mm budget"
+    },
+    {
+      "check": "carrier PCB: the fan can draw air over the parts below it",
+      "ok": true,
+      "detail": "tallest part under the fan 4 mm, so 3.5 mm under the fan: 308 mm² of inlet for a 389 mm² blade ring"
+    },
+    {
+      "check": "carrier PCB: nothing reaches the fan's screw heads",
+      "ok": true,
+      "detail": "the routed board (tpms_v2_carrier.kicad_pcb): within 4 mm of the four screws no part over 4.5 mm, the tallest L201 at 4 mm"
+    },
+    {
+      "check": "antenna lead: straight from the CC1101 module's jack through its notch (MEASURE the plug)",
+      "ok": true,
+      "detail": "right-angle SMA plug (15.5 mm along the jack, 15 mm arm) on the jack EBYTE draws 37.6 mm from the module's far end (tip at template y 46.0; the board draws it at 42.6); the lead leaves at y 39.0, 11.6 ± 1 mm above the board: the plug's nut between 5.95 mm (parts below it ≤ 5) and 17.25 mm (the lid is at 17.5, with a 1 mm pocket above the plug); 10.2 mm of free cable to the wall, then a 4.6 × 8.2 mm notch that the lid's tongue closes; no bend inside the box, 13 mm radius outside it (14.3 of the 15 mm the pocket check allows)"
+    },
+    {
+      "check": "carrier PCB: nothing reaches the antenna plug or its lead",
+      "ok": true,
+      "detail": "the routed board: 9 parts under them, the tallest 3 mm (limit 5; the plug's underside is at least 5.95 mm above the board)"
+    },
+    {
+      "check": "display gauge: the bezel's cavity, a peg in each ear hole",
+      "ok": true,
+      "detail": "173.9 × 133.0 × 4.6 mm frame (caliper its outside: 173.9 mm long), pocket 0.3 mm round the board, 4 pegs Ø2.9, notches at both sockets and the LCD flex"
     }
   ],
   "all_ok": true
